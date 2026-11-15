@@ -18,13 +18,13 @@ def small_ele(l):
     return s
 
 def large_ele(l):
-    l = l[0]
+    la = l[0]
     for i in l:
-        if i > l:
-            l = i
+        if i > la:
+            la = i
         else:
             continue
-    return l
+    return la
 
 def search(l,s):
     for i in range(len(l)):

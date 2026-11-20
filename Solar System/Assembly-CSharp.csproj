@@ -55,14 +55,17 @@
     <Compile Include="Assets/Starfield Skybox/Demo/Script/LookCamera.cs" />
     <Compile Include="Assets/Scripts/AimAtTarget.cs" />
     <Compile Include="Assets/Scripts/SaturnsRings.cs" />
+    <Compile Include="Assets/Scripts/ShipTravel.cs" />
     <Compile Include="Assets/Scripts/OrbitAroundSun.cs" />
     <Compile Include="Assets/Scripts/CometTrail.cs" />
     <Compile Include="Assets/TutorialInfo/Scripts/Readme.cs" />
     <Compile Include="Assets/Scripts/CameraKeyMove.cs" />
     <Compile Include="Assets/Scripts/AsteroidBelt.cs" />
     <Compile Include="Assets/Scripts/GalaxyGenerator.cs" />
+    <Compile Include="Assets/Scripts/LeverAnimation.cs" />
     <Compile Include="Assets/Scripts/OrbitTrail.cs" />
     <Compile Include="Assets/Scripts/CometOrbit.cs" />
+    <Compile Include="Assets/Scripts/Destination.cs" />
     <Compile Include="Assets/Scripts/SpacecraftMove.cs" />
   </ItemGroup>
   <ItemGroup>

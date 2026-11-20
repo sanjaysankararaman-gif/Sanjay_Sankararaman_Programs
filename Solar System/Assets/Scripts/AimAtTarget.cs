@@ -17,13 +17,16 @@ public class AimAtTarget : MonoBehaviour
         transform.LookAt(target);
     }
 
-    void OnDrawGizmosSelected()
+   void OnDrawGizmosSelected()
     {
-        Gizmos.color = Color.green;                       // where the ship's forward points
-        Gizmos.DrawRay(transform.position, transform.forward * 100f);
+        Vector3 tip = transform.position + transform.forward * 40f;
+        Gizmos.color = Color.green;
+        Gizmos.DrawLine(transform.position, tip);
+        Gizmos.DrawWireSphere(tip, 3f);          // a green ball 40 units ahead of the ship
+
         if (target != null)
         {
-            Gizmos.color = Color.red;                     // the line to the target
+            Gizmos.color = Color.red;
             Gizmos.DrawLine(transform.position, target.position);
         }
     }

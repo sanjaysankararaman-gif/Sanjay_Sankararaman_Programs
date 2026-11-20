@@ -5,6 +5,7 @@ public class SpacecraftMove : MonoBehaviour
 {
     public float speed = 5f;            // world units per second
     public float rotationSpeed = 90f;   // degrees per second
+    public float VerticalInput { get; private set; }
 
     // Right thumbstick for X (Left/Right) and Z (Forward/Backward)
     public InputAction thrust = new InputAction("Thrust", InputActionType.Value, "<XRController>{RightHand}/{Primary2DAxis}");
@@ -22,6 +23,7 @@ public class SpacecraftMove : MonoBehaviour
     {
         thrust.Disable();
         verticalThrust.Disable();
+        VerticalInput = 0f;
     }
 
     void Update()
@@ -30,9 +32,11 @@ public class SpacecraftMove : MonoBehaviour
         Vector2 horizontalInput = thrust.ReadValue<Vector2>();
         float right = horizontalInput.x;    // X-axis
         float forward = horizontalInput.y;  // Z-axis
+    
 
         // Left thumbstick: y = up/down
         float up = verticalThrust.ReadValue<Vector2>().y;  // Y-axis
+        
 
         float rotateY = 0f;
 
@@ -51,16 +55,17 @@ public class SpacecraftMove : MonoBehaviour
             if (kb.periodKey.isPressed)     up += 1f;   // . = up
             if (kb.commaKey.isPressed)      up -= 1f;   // , = down
 
-            // Rotation around X axis
-            if (kb.rightBracketKey.isPressed) rotateY += 1f;   // ] = positive
-            if (kb.leftBracketKey.isPressed)  rotateY -= 1f;   // [ = negative
+            // Turn left/right (rotation around the Y axis)
+            if (kb.rightBracketKey.isPressed) rotateY += 1f;   // ] = turn right
+            if (kb.leftBracketKey.isPressed)  rotateY -= 1f;   // [ = turn left
         }
 
         // Clamp individual axes so controller and keyboard inputs don't stack
         forward = Mathf.Clamp(forward, -1f, 1f);
         right = Mathf.Clamp(right, -1f, 1f);
         up = Mathf.Clamp(up, -1f, 1f);
-        rotateY = Mathf.Clamp(-1f, rotateY, 1f);
+        VerticalInput = up;
+        rotateY = Mathf.Clamp(rotateY, -1f, 1f);   // fixed: value first, then min and max
 
         // Rotate first so movement uses the updated orientation
         transform.Rotate(0f, rotateY * rotationSpeed * Time.deltaTime, 0f, Space.Self);

@@ -8,18 +8,19 @@ public class ShipTravel : MonoBehaviour
 
     [Header("Start")]
     public Transform startBody;            // drag Earth here
-    public Transform startFaceTarget;      // drag Mars here
-    public float startAltitude = 0.5f;  
+    public float startDistance = 0.8f;     // how far from Earth's centre the ship starts
 
     [Header("Warp")]
     public SpacecraftMove manualControl;   // the SpacecraftMove on this same object
+    public ShipGuard guard;                // the ShipGuard on this same object
     public float warpUnitsPerSecond = 150f;
     public float minWarpTime = 4f;
     public float maxWarpTime = 10f;
     public float alignTurnSpeed = 45f;     // degrees per second while lining up
     public float alignTolerance = 3f;      // degrees
+    public float maxAlignTime = 3f;        // safety net: warp anyway after this long
 
-    [Header("Testing without VR: keys 1-9 pick, Enter engages")]
+    [Header("Testing without VR: keys 1-9 pick, Enter engages, Backspace cancels")]
     public Destination[] quickList;
 
     [Header("Events (for effects and title cards later)")]
@@ -29,59 +30,44 @@ public class ShipTravel : MonoBehaviour
     public State state = State.Free;
     public Destination destination { get; private set; }
 
-    Transform anchor;       // the body the ship rides along with
+    Transform anchor;                      // the body the ship rides along with
     Vector3 anchorLast;
     Vector3 warpStart, approachDir;
     float warpDuration, warpTime;
+    float arrivalStop;                     // the real stop distance used for this warp
     float alignTime;
 
     void Start()
     {
-        if (startBody == null || startFaceTarget == null)
+        if (startBody != null)
         {
-            Debug.LogError("ShipTravel: assign startBody (Earth) and startFaceTarget (Mars) in the Inspector.");
-            return;
+            Vector3 offset = new Vector3(0f, 0.3f, -1f).normalized * startDistance;
+            transform.position = startBody.position + offset;
+            transform.rotation = Quaternion.LookRotation(startBody.position - transform.position);
+            SetAnchor(startBody);
         }
-
-        Vector3 earthCenter = startBody.position;
-        float earthRadius = GetVisualRadius(startBody);
-
-        Vector3 toMars = (startFaceTarget.position - earthCenter).normalized;
-        Vector3 side = Vector3.Cross(Vector3.up, toMars).normalized;
-        Vector3 offset = (side + Vector3.up * 0.3f).normalized * (earthRadius + startAltitude);
-
-        transform.position = earthCenter + offset;
-        Vector3 toMarsFromShip = startFaceTarget.position - transform.position;
-        transform.rotation = Quaternion.LookRotation(toMarsFromShip, Vector3.up);
-        SetAnchor(startBody);
-
-        Debug.Log("ShipTravel: spawned near " + startBody.name + ", facing " + startFaceTarget.name);
-        Debug.Log("SPAWN DEBUG: earthCenter=" + earthCenter +
-                " earthRadius=" + earthRadius +
-                " offset=" + offset +
-                " shipPos=" + transform.position +
-                " marsPos=" + startFaceTarget.position);
-    }
-    static float GetVisualRadius(Transform t)
-    {
-        Renderer r = t.GetComponentInChildren<Renderer>();
-        return r != null ? r.bounds.extents.x : 1f;
+        Debug.Log("ShipTravel start. startBody=" + (startBody != null ? startBody.name : "NONE") + ", position=" + transform.position);
     }
 
     public void SetDestination(Destination d)
     {
         if (state != State.Free) return;
         destination = d;
-        Debug.Log("Destination: " + d.displayName);
     }
 
     public void EngageWarp()
     {
-        alignTime = 0f;
-        Debug.Log("EngageWarp called. state=" + state + ", destination=" + (destination != null ? destination.displayName : "none"));
         if (state != State.Free || destination == null) return;
+        alignTime = 0f;
         state = State.Aligning;
         if (manualControl != null) manualControl.enabled = false;
+    }
+
+    public void CancelWarp()
+    {
+        state = State.Free;
+        if (guard != null) guard.enabled = true;
+        if (manualControl != null) manualControl.enabled = true;
     }
 
     void SetAnchor(Transform t)
@@ -119,11 +105,11 @@ public class ShipTravel : MonoBehaviour
 
     void Align()
     {
-        alignTime += Time.deltaTime;
-        if (alignTime > 3f) { StartWarp(); return; }
         FollowAnchor();
+        alignTime += Time.deltaTime;
+
         Vector3 toTarget = destination.transform.position - transform.position;
-        if (toTarget.sqrMagnitude < 0.0001f) { StartWarp(); return; }
+        if (toTarget.sqrMagnitude < 0.0001f || alignTime > maxAlignTime) { StartWarp(); return; }
 
         Quaternion goal = Quaternion.LookRotation(toTarget);
         transform.rotation = Quaternion.RotateTowards(transform.rotation, goal, alignTurnSpeed * Time.deltaTime);
@@ -132,25 +118,35 @@ public class ShipTravel : MonoBehaviour
 
     void StartWarp()
     {
-        Debug.Log("StartWarp: distance to destination = " + Vector3.Distance(transform.position, destination.transform.position));
         anchor = null;
         warpStart = transform.position;
+
+        // Park outside the guard's boundary, never inside it
+        arrivalStop = destination.stopDistance;
+        if (guard != null)
+        {
+            ShipGuard.GetBody(destination, out _, out float bodyRadius);
+            arrivalStop = Mathf.Max(arrivalStop, bodyRadius + guard.shipRadius + guard.safeGap);
+        }
+
         approachDir = (warpStart - destination.transform.position).normalized;
-        float distance = Vector3.Distance(warpStart, destination.transform.position) - destination.stopDistance;
+        float distance = Vector3.Distance(warpStart, destination.transform.position) - arrivalStop;
         warpDuration = Mathf.Clamp(distance / warpUnitsPerSecond, minWarpTime, maxWarpTime);
         warpTime = 0f;
+
         state = State.Warping;
+        if (guard != null) guard.enabled = false;   // warp ignores collisions by design
         onWarpStart.Invoke();
     }
 
-    void Warp() 
+    void Warp()
     {
         warpTime += Time.deltaTime;
         float t = Mathf.Clamp01(warpTime / warpDuration);
         float eased = Mathf.SmoothStep(0f, 1f, t);
 
         // the end point follows the moving body, so we arrive exactly at it
-        Vector3 end = destination.transform.position + approachDir * destination.stopDistance;
+        Vector3 end = destination.transform.position + approachDir * arrivalStop;
         transform.position = Vector3.Lerp(warpStart, end, eased);
 
         Vector3 look = destination.transform.position - transform.position;
@@ -165,17 +161,11 @@ public class ShipTravel : MonoBehaviour
 
     void Arrive()
     {
-        state = State.Free;   // leave the warp state so Warp() stops running
-        Debug.Log("Arrived at " + destination.displayName);
+        state = State.Free;
         SetAnchor(destination.transform);
+        if (guard != null) guard.enabled = true;
         if (manualControl != null) manualControl.enabled = true;
+        Debug.Log("Arrived at " + destination.displayName);
         onArrived.Invoke();
-        Debug.Log("Distance to " + destination.displayName + " center: " + Vector3.Distance(transform.position, destination.transform.position));
     }
-
-    public void CancelWarp()
-        {
-            state = State.Free;
-            if (manualControl != null) manualControl.enabled = true;
-        }
 }

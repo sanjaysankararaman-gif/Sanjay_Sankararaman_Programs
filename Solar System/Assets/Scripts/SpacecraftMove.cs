@@ -7,6 +7,8 @@ public class SpacecraftMove : MonoBehaviour
     public float rotationSpeed = 90f;   // degrees per second
     public float VerticalInput { get; private set; }
 
+    public ShipGuard guard;             // collision guard, drag the ShipGuard component here
+
     // Right thumbstick for X (Left/Right) and Z (Forward/Backward)
     public InputAction thrust = new InputAction("Thrust", InputActionType.Value, "<XRController>{RightHand}/{Primary2DAxis}");
 
@@ -32,11 +34,9 @@ public class SpacecraftMove : MonoBehaviour
         Vector2 horizontalInput = thrust.ReadValue<Vector2>();
         float right = horizontalInput.x;    // X-axis
         float forward = horizontalInput.y;  // Z-axis
-    
 
         // Left thumbstick: y = up/down
         float up = verticalThrust.ReadValue<Vector2>().y;  // Y-axis
-        
 
         float rotateY = 0f;
 
@@ -65,7 +65,7 @@ public class SpacecraftMove : MonoBehaviour
         right = Mathf.Clamp(right, -1f, 1f);
         up = Mathf.Clamp(up, -1f, 1f);
         VerticalInput = up;
-        rotateY = Mathf.Clamp(rotateY, -1f, 1f);   // fixed: value first, then min and max
+        rotateY = Mathf.Clamp(rotateY, -1f, 1f);
 
         // Rotate first so movement uses the updated orientation
         transform.Rotate(0f, rotateY * rotationSpeed * Time.deltaTime, 0f, Space.Self);
@@ -76,6 +76,9 @@ public class SpacecraftMove : MonoBehaviour
         // Clamp magnitude so diagonal movement isn't faster
         moveDirection = Vector3.ClampMagnitude(moveDirection, 1f);
 
-        transform.position += moveDirection * speed * Time.deltaTime;
+        // Ask the guard how far we're allowed to move this frame
+        Vector3 delta = moveDirection * speed * Time.deltaTime;
+        if (guard != null) delta = guard.SafeDelta(delta);
+        transform.position += delta;
     }
 }

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<title>SmartPark</title>
+
+</head>
+<body>
+
+
+
+
+
+<script>
+	const vehicles = [ { no: "TN01AB1234", type: "car", entry: "09:00", exit: "11:30", member: false }, { no: "TN02CD5678", type: "bike", entry: "09:10", exit: "09:20", member: false }, { no: "TN03EF1111", type: "suv", entry: "08:00", exit: "18:30", member: false }, { no: "TN04GH2222", type: "truck", entry: "09:30", exit: "10:30", member: false }, { no: "TN05IJ3333", type: "ev", entry: "10:00", exit: "12:00", member: true }, { no: "TN06KL4444", type: "car", entry: "10:30", exit: "10:00", member: false }, { no: "TN07MN5555", type: "bike", entry: "11:00", exit: "14:45", member: true }, { no: "TN09OP6666", type: "car", entry: "11:15", exit: "13:00", member: false }, { no: "TN10QR7777", type: "car", entry: "12:00", exit: "13:30", member: false }, { no: "TN11ST8888", type: "car", entry: "12:30", exit: "15:00", member: false }, { no: "TN12UV9999", type: "ev", entry: "13:00", exit: "23:30", member: false }, { no: "TN13WX1010", type: "suv", entry: "14:00", exit: "16:00", member: true } ];
+	//Sanjay Sankararaman 26011201082
+	(() => {
+		const heading = document.querySelector("h1");
+	if (heading) {
+		heading.textContent = "SmartPark – Mall Parking";
+		console.log(vehicles.length);
+	}
+	})();
+	
+	function getVehicleInfo(type) {
+		let Type = '';
+		let rate = 0;
+		let zone = '';
+		let slots = 0;
+		switch (type) {
+			case "bike":
+				Type = 'Bike';
+				rate = 10;
+				zone = 'A';
+				slots = 3;
+				return {Cateory:Type, Rate: rate, Zone:zone, Slot: slots};
+			case "car":
+				Type = "Car";
+				rate = 30;
+				zone = 'B';
+				slots = 3;
+				return {Cateory:Type, Rate: rate, Zone:zone, Slot: slots};
+			case "suv":
+				Type = "SUV";
+				rate = 40;
+				zone = 'C';
+				slots = 2;
+				return {Cateory:Type, Rate: rate, Zone:zone, Slot: slots};
+			case 'ev':
+				Type = "Electric Car";
+				rate = 25;
+				zone = 'D';
+				slots = 2;
+				return {Cateory:Type, Rate: rate, Zone:zone, Slot: slots};
+			default:
+				Type = null;   // Fixed: Null -> null
+				rate = null;   // Fixed: Null -> null
+				zone = null;   // Fixed: Null -> null
+				slots = null;  // Fixed: Null -> null
+				return {Cateory:Type, Rate: rate, Zone:zone, Slot: slots};
+		}
+	}
+
+	function getCategory(type) {
+		switch (type) {
+			case 'car':
+			case 'suv':
+			case 'ev':
+				return "Four-Wheeler";
+			case "bike":
+				return "Two-Wheeler";
+			default:
+				return "Not Allowed";
+		}
+	}
+
+	function toMinutes(time) {
+		let arr = time.split(':');
+		let minutes = Number(arr[0]) * 60 + Number(arr[1]);
+		return minutes;
+	}
+	
+	function calculateCharge(info, minutes, member = false) {
+		let hours = Math.ceil(minutes/60);
+		let rate = info;      // Fixed: Rate -> info
+		let note = '';
+		let charges = 0;      // Fixed: declared outside if/else blocks so it's accessible below
+		if (minutes < 15) {
+			charges = 0;
+			note = "Grace Period (free)";
+		} else {
+			if (minutes <= 480){
+				charges = rate * hours;
+			} else {
+				charges = rate * hours;
+				charges = charges + 100;
+				note = "Overstay penalty Rs. 100";
+			}
+		}
+
+		if (member){
+			charges = charges * 0.2;
+			charges = Math.round(charges);
+			note = note + " " + "Member 20% off";
+		}
+		return {Charges: charges, Hours: hours, Remarks: note};
+	}
+
+	let records = [];
+	vehicles.forEach(function (i){
+		globalThis.waiting_car = [];
+		globalThis.waiting_bike = [];
+		globalThis.waiting_suv = [];
+		globalThis.waiting_ev = [];
+		globalThis.Status = {};
+		let slotsLeft = { "bike": 3, 'car': 3, 'suv': 2, 'ev': 2 };
+		if (!['ev','suv','car','bike'].includes(i.type)){
+			Status = {Status: "Rejected"};
+		} else if (toMinutes(i.entry) > toMinutes(i.exit)) {
+			Status = {Status: "Rejected"};
+		} else {
+			if (i.type in slotsLeft) {
+				if (slotsLeft[i.type] !== 0){
+					slotsLeft[i.type] -= 1;
+					Status = {Status: "Parked"};
+				} else {
+					if (i.type === 'suv'){
+						waiting_suv.push(i.no);
+					} else if (i.type === 'ev'){
+						waiting_ev.push(i.no);
+					} else if (i.type === 'car'){
+						waiting_car.push(i.no);
+					} else if (i.type === 'bike'){
+						waiting_bike.push(i.no);
+					}
+				}
+			} 
+		}
+		let k = getVehicleInfo(i.type);
+		let category = getCategory(i.type);
+		let details = calculateCharge(k.Rate, toMinutes(i.exit) - toMinutes(i.entry), i.member);
+		let merged = {No: i.no, Type: k.Cateory, Category: category, Zone: k.Zone, Hours: details.Hours, Charge: details.Charges, Status: Status.Status, Remarks: details.Remarks};
+		records.push(merged);
+		
+	});
+
+	console.log(records);
+		
+		
+
+
+
+</script>
+</body>
+</html>
+
+

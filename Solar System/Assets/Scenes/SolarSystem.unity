@@ -130,7 +130,7 @@ GameObject:
   - component: {fileID: 22666378}
   - component: {fileID: 22666380}
   - component: {fileID: 22666379}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Point Light
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -261,7 +261,7 @@ GameObject:
   - component: {fileID: 104121450}
   - component: {fileID: 104121455}
   - component: {fileID: 104121454}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Jupiter
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -477,7 +477,7 @@ GameObject:
   - component: {fileID: 108379353}
   - component: {fileID: 108379352}
   - component: {fileID: 108379355}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Main Camera
   m_TagString: MainCamera
   m_Icon: {fileID: 0}
@@ -493,10 +493,11 @@ Transform:
   m_GameObject: {fileID: 108379350}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: -0.29, z: 0.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1958599644}
   m_Father: {fileID: 762472852}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &108379352
@@ -634,7 +635,7 @@ Camera:
   m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
-  m_FOVAxisMode: 0
+  m_FOVAxisMode: 1
   m_Iso: 200
   m_ShutterSpeed: 0.005
   m_Aperture: 16
@@ -654,7 +655,7 @@ Camera:
     height: 1
   near clip plane: 0.01
   far clip plane: 1000
-  field of view: 55
+  field of view: 45
   orthographic: 0
   orthographic size: 5
   m_Depth: 0
@@ -731,7 +732,7 @@ GameObject:
   - component: {fileID: 156703416}
   - component: {fileID: 156703422}
   - component: {fileID: 156703421}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Mars
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -949,7 +950,7 @@ GameObject:
   - component: {fileID: 162641574}
   - component: {fileID: 162641573}
   - component: {fileID: 162641575}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Oberon
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1163,7 +1164,7 @@ GameObject:
   - component: {fileID: 179015662}
   - component: {fileID: 179015664}
   - component: {fileID: 179015663}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: RingsTop
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1254,7 +1255,7 @@ GameObject:
   - component: {fileID: 193543742}
   - component: {fileID: 193543741}
   - component: {fileID: 193543740}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: GalaxyImage
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1365,7 +1366,7 @@ GameObject:
   m_Component:
   - component: {fileID: 227302137}
   - component: {fileID: 227302136}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: AsteroidBelt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1420,7 +1421,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 247401471}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CockpitModel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1458,7 +1459,7 @@ GameObject:
   - component: {fileID: 299828516}
   - component: {fileID: 299828522}
   - component: {fileID: 299828521}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Earth
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1670,7 +1671,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 312703772}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Interior
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1687,7 +1688,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.015, y: 0.015, z: 0.015}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 247401471}
@@ -1784,7 +1785,7 @@ GameObject:
   - component: {fileID: 367579856}
   - component: {fileID: 367579858}
   - component: {fileID: 367579857}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: RingsBottom
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1874,7 +1875,7 @@ GameObject:
   - component: {fileID: 406905759}
   - component: {fileID: 406905757}
   - component: {fileID: 406905758}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Particle System
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6844,7 +6845,7 @@ GameObject:
   - component: {fileID: 438793714}
   - component: {fileID: 438793722}
   - component: {fileID: 438793721}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Titan
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7184,7 +7185,7 @@ GameObject:
   - component: {fileID: 579068595}
   - component: {fileID: 579068594}
   - component: {fileID: 579068596}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Saturn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7348,7 +7349,7 @@ GameObject:
   - component: {fileID: 592661543}
   - component: {fileID: 592661542}
   - component: {fileID: 592661544}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Phobos
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7566,7 +7567,7 @@ GameObject:
   - component: {fileID: 637748463}
   - component: {fileID: 637748462}
   - component: {fileID: 637748464}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Moon
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7784,7 +7785,7 @@ GameObject:
   - component: {fileID: 682480426}
   - component: {fileID: 682480432}
   - component: {fileID: 682480431}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Uranus
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8002,7 +8003,7 @@ GameObject:
   - component: {fileID: 709014271}
   - component: {fileID: 709014277}
   - component: {fileID: 709014276}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Eris
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8218,7 +8219,7 @@ GameObject:
   - component: {fileID: 728007827}
   - component: {fileID: 728007826}
   - component: {fileID: 728007825}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Galaxy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8389,7 +8390,7 @@ GameObject:
   - component: {fileID: 738541301}
   - component: {fileID: 738541300}
   - component: {fileID: 738541302}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Callisto
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8622,7 +8623,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 762472852}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Camera Offset
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8638,10 +8639,12 @@ Transform:
   m_GameObject: {fileID: 762472851}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.1176, z: 0}
+  m_LocalPosition: {x: 0, y: 0.0056, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1760727422}
+  - {fileID: 1892586032}
   - {fileID: 108379351}
   m_Father: {fileID: 2104404924}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -8655,7 +8658,7 @@ GameObject:
   m_Component:
   - component: {fileID: 763474158}
   - component: {fileID: 763474159}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: XR Interaction Manager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8706,7 +8709,7 @@ GameObject:
   - component: {fileID: 817546968}
   - component: {fileID: 817546967}
   - component: {fileID: 817546969}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Triton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8919,7 +8922,7 @@ GameObject:
   m_Component:
   - component: {fileID: 869985341}
   - component: {fileID: 869985342}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Pivot_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8972,7 +8975,7 @@ GameObject:
   - component: {fileID: 881334868}
   - component: {fileID: 881334867}
   - component: {fileID: 881334866}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Particle System
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13824,7 +13827,7 @@ GameObject:
   - component: {fileID: 904361517}
   - component: {fileID: 904361516}
   - component: {fileID: 904361515}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Comet_4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13954,7 +13957,9 @@ GameObject:
   - component: {fileID: 909617407}
   - component: {fileID: 909617408}
   - component: {fileID: 909617411}
-  - component: {fileID: 909617410}
+  - component: {fileID: 909617412}
+  - component: {fileID: 909617413}
+  - component: {fileID: 909617415}
   m_Layer: 0
   m_Name: SpaceShip
   m_TagString: Untagged
@@ -13993,6 +13998,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SpacecraftMove
   speed: 5
   rotationSpeed: 30
+  guard: {fileID: 0}
   thrust:
     m_Name: Thrust
     m_Type: 0
@@ -14029,80 +14035,6 @@ MonoBehaviour:
       m_Flags: 0
     m_Flags: 0
     m_Priority: 0
---- !u!114 &909617410
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 909617406}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8a35f6cfbfba9b548aaa00d52cfe8a50, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.XR.Interaction.Toolkit::UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable
-  m_InteractionManager: {fileID: 0}
-  m_Colliders: []
-  m_InteractionLayers:
-    m_Bits: 1
-  m_DistanceCalculationMode: 1
-  m_SelectMode: 0
-  m_FocusMode: 1
-  m_CustomReticle: {fileID: 0}
-  m_AllowGazeInteraction: 0
-  m_AllowGazeSelect: 0
-  m_OverrideGazeTimeToSelect: 0
-  m_GazeTimeToSelect: 0.5
-  m_OverrideTimeToAutoDeselectGaze: 0
-  m_TimeToAutoDeselectGaze: 3
-  m_AllowGazeAssistance: 0
-  m_FirstHoverEntered:
-    m_PersistentCalls:
-      m_Calls: []
-  m_LastHoverExited:
-    m_PersistentCalls:
-      m_Calls: []
-  m_HoverEntered:
-    m_PersistentCalls:
-      m_Calls: []
-  m_HoverExited:
-    m_PersistentCalls:
-      m_Calls: []
-  m_FirstSelectEntered:
-    m_PersistentCalls:
-      m_Calls: []
-  m_LastSelectExited:
-    m_PersistentCalls:
-      m_Calls: []
-  m_SelectEntered:
-    m_PersistentCalls:
-      m_Calls: []
-  m_SelectExited:
-    m_PersistentCalls:
-      m_Calls: []
-  m_FirstFocusEntered:
-    m_PersistentCalls:
-      m_Calls: []
-  m_LastFocusExited:
-    m_PersistentCalls:
-      m_Calls: []
-  m_FocusEntered:
-    m_PersistentCalls:
-      m_Calls: []
-  m_FocusExited:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Activated:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Deactivated:
-    m_PersistentCalls:
-      m_Calls: []
-  m_StartingHoverFilters: []
-  m_StartingSelectFilters: []
-  m_StartingInteractionStrengthFilters: []
-  m_AutoFindParentInteractableInHierarchy: 0
-  m_ParentInteractableObject: {fileID: 0}
 --- !u!114 &909617411
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14116,14 +14048,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShipTravel
   startBody: {fileID: 299828520}
-  startFaceTarget: {fileID: 156703420}
-  startAltitude: 0.5
+  startDistance: 0.8
   manualControl: {fileID: 909617408}
+  guard: {fileID: 0}
   warpUnitsPerSecond: 150
   minWarpTime: 4
   maxWarpTime: 10
   alignTurnSpeed: 45
   alignTolerance: 3
+  maxAlignTime: 3
   quickList:
   - {fileID: 156703421}
   - {fileID: 104121454}
@@ -14135,6 +14068,57 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   state: 0
+--- !u!114 &909617412
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 909617406}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95278edf0862c4ebc8dba783946d960e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShipGuard
+  shipRadius: 0.1
+  safeGap: 0.5
+  warningPanel: {fileID: 0}
+  warningTime: 2
+  onBlocked:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &909617413
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 909617406}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f0961cad27ba4009bcb2e6390d3efef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AimAtTarget
+  target: {fileID: 0}
+  aimOnStart: 1
+--- !u!114 &909617415
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 909617406}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5680fd0b83602427a9d39d73dfb5d75b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WarpVideoEffect
+  travel: {fileID: 909617411}
+  cam: {fileID: 108379354}
+  player: {fileID: 1958599645}
+  screen: {fileID: 1958599641}
+  shipLayer: Ship
+  warpLayer: WarpVideo
 --- !u!1 &961879391
 GameObject:
   m_ObjectHideFlags: 0
@@ -14147,7 +14131,7 @@ GameObject:
   - component: {fileID: 961879395}
   - component: {fileID: 961879394}
   - component: {fileID: 961879393}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Particle System
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19000,7 +18984,7 @@ GameObject:
   - component: {fileID: 974499106}
   - component: {fileID: 974499110}
   - component: {fileID: 974499109}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Sun
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19042,7 +19026,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 0.51
+  m_Radius: 0.5
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!23 &974499107
 MeshRenderer:
@@ -19204,7 +19188,7 @@ GameObject:
   - component: {fileID: 1095991978}
   - component: {fileID: 1095991984}
   - component: {fileID: 1095991983}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Venus
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19422,7 +19406,7 @@ GameObject:
   - component: {fileID: 1129050165}
   - component: {fileID: 1129050164}
   - component: {fileID: 1129050166}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Europa
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19638,7 +19622,7 @@ GameObject:
   - component: {fileID: 1151608358}
   - component: {fileID: 1151608357}
   - component: {fileID: 1151608356}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Comet_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19773,7 +19757,7 @@ GameObject:
   - component: {fileID: 1156133053}
   - component: {fileID: 1156133052}
   - component: {fileID: 1156133054}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Titania
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20002,7 +19986,7 @@ GameObject:
   - component: {fileID: 1209079917}
   - component: {fileID: 1209079919}
   - component: {fileID: 1209079918}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Saturn.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20093,7 +20077,7 @@ GameObject:
   - component: {fileID: 1281879228}
   - component: {fileID: 1281879227}
   - component: {fileID: 1281879226}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Particle System
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24947,7 +24931,7 @@ GameObject:
   - component: {fileID: 1301514647}
   - component: {fileID: 1301514646}
   - component: {fileID: 1301514648}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Deimos
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25163,7 +25147,7 @@ GameObject:
   - component: {fileID: 1308349485}
   - component: {fileID: 1308349484}
   - component: {fileID: 1308349483}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Comet_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25297,7 +25281,7 @@ GameObject:
   - component: {fileID: 1352128294}
   - component: {fileID: 1352128300}
   - component: {fileID: 1352128299}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Pluto
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25515,7 +25499,7 @@ GameObject:
   - component: {fileID: 1479899750}
   - component: {fileID: 1479899756}
   - component: {fileID: 1479899755}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Mercury
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25732,7 +25716,7 @@ GameObject:
   - component: {fileID: 1488939271}
   - component: {fileID: 1488939276}
   - component: {fileID: 1488939275}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Io
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25975,7 +25959,7 @@ GameObject:
   - component: {fileID: 1687399775}
   - component: {fileID: 1687399774}
   - component: {fileID: 1687399773}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Particle System
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30814,6 +30798,116 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     vectorLabel1_3: W
+--- !u!1001 &1760727421
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 762472852}
+    m_Modifications:
+    - target: {fileID: 383438424965467249, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 1830568820149819044, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 1940194302770129239, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475118261464492563, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 2898.548
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475118261464492563, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1877.6438
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475118261464492563, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -644.7128
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475118261464492563, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475118261464492563, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.0000000037252903
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475118261464492563, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475118261464492563, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475118261464492563, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475118261464492563, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3475118261464492563, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3499590388232691612, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 3971126562083824521, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 4136640823569162769, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 4283425761326543017, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_Name
+      value: XR Controller Right
+      objectReference: {fileID: 0}
+    - target: {fileID: 4283425761326543017, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 4338091395681428391, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 4827784543866730429, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6163737171295032436, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6847961977512048706, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7461432819638815115, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+--- !u!4 &1760727422 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3475118261464492563, guid: 9f3369e30fbd31f4bb596b1a99babe83, type: 3}
+  m_PrefabInstance: {fileID: 1760727421}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1765307490
 GameObject:
   m_ObjectHideFlags: 0
@@ -30829,7 +30923,7 @@ GameObject:
   - component: {fileID: 1765307491}
   - component: {fileID: 1765307497}
   - component: {fileID: 1765307496}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Ceres
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31042,7 +31136,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1786461597}
   - component: {fileID: 1786461596}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: KuiperBelt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31103,7 +31197,7 @@ GameObject:
   - component: {fileID: 1787511102}
   - component: {fileID: 1787511108}
   - component: {fileID: 1787511107}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Neptune
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31317,7 +31411,7 @@ GameObject:
   - component: {fileID: 1810508703}
   - component: {fileID: 1810508706}
   - component: {fileID: 1810508705}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: WarpLeverTrigger
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31424,7 +31518,7 @@ MonoBehaviour:
   m_StartingSelectFilters: []
   m_StartingInteractionStrengthFilters: []
   m_AutoFindParentInteractableInHierarchy: 0
-  m_ParentInteractableObject: {fileID: 909617410}
+  m_ParentInteractableObject: {fileID: 0}
 --- !u!65 &1810508706
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -31461,7 +31555,7 @@ GameObject:
   - component: {fileID: 1821874537}
   - component: {fileID: 1821874543}
   - component: {fileID: 1821874542}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Ganymede
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31674,7 +31768,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1874571796}
   - component: {fileID: 1874571797}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Pivot_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31716,6 +31810,116 @@ MonoBehaviour:
   angle: 40
   axis: {x: 0, y: 0, z: 1}
   smooth: 6
+--- !u!1001 &1892586031
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 762472852}
+    m_Modifications:
+    - target: {fileID: 838925125806505752, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 1448679902374812222, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 1698198350110287309, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 3658530253221974222, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 4007647503543292280, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 4173161556249022688, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 4496633296992529653, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 5479181676923438292, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 5908322354616421163, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6593186904332347165, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7600421817103596258, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 8270855663187062767, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 2898.548
+      objectReference: {fileID: 0}
+    - target: {fileID: 8270855663187062767, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1877.6438
+      objectReference: {fileID: 0}
+    - target: {fileID: 8270855663187062767, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -644.7128
+      objectReference: {fileID: 0}
+    - target: {fileID: 8270855663187062767, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8270855663187062767, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.0000000037252903
+      objectReference: {fileID: 0}
+    - target: {fileID: 8270855663187062767, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8270855663187062767, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8270855663187062767, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8270855663187062767, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8270855663187062767, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8758423527188247893, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_Name
+      value: XR Controller Left
+      objectReference: {fileID: 0}
+    - target: {fileID: 8758423527188247893, guid: 1392f805216c47742996d4742c80721c, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1392f805216c47742996d4742c80721c, type: 3}
+--- !u!4 &1892586032 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8270855663187062767, guid: 1392f805216c47742996d4742c80721c, type: 3}
+  m_PrefabInstance: {fileID: 1892586031}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1929030589
 GameObject:
   m_ObjectHideFlags: 0
@@ -31729,7 +31933,7 @@ GameObject:
   - component: {fileID: 1929030592}
   - component: {fileID: 1929030591}
   - component: {fileID: 1929030590}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Comet_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31900,6 +32104,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: XR Device Simulator
       objectReference: {fileID: 0}
+    - target: {fileID: 6598815579406187037, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
+      propertyPath: m_Layer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6598815579406187037, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -31910,6 +32122,154 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
   m_PrefabInstance: {fileID: 1943302941}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1958599640
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1958599644}
+  - component: {fileID: 1958599643}
+  - component: {fileID: 1958599641}
+  - component: {fileID: 1958599642}
+  - component: {fileID: 1958599645}
+  m_Layer: 8
+  m_Name: WarpScreen
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!23 &1958599641
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1958599640}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 3b89c53b15b854dde935e4674b4526bc, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!64 &1958599642
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1958599640}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 0
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!33 &1958599643
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1958599640}
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!4 &1958599644
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1958599640}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 100}
+  m_LocalScale: {x: 200, y: 112.5, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 108379351}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!328 &1958599645
+VideoPlayer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1958599640}
+  m_Enabled: 1
+  m_VideoClip: {fileID: 32900000, guid: c43f4ab98632f4da1b128d36cd89adf1, type: 3}
+  m_TargetCameraAlpha: 1
+  m_TargetCamera3DLayout: 0
+  m_TargetCamera: {fileID: 0}
+  m_TargetTexture: {fileID: 8400000, guid: ad1c5e9fa98d34020bcec980dba99afb, type: 2}
+  m_TimeReference: 0
+  m_TargetMaterialRenderer: {fileID: 0}
+  m_TargetMaterialProperty: <noninit>
+  m_RenderMode: 3
+  m_AspectRatio: 2
+  m_DataSource: 0
+  m_TimeUpdateMode: 2
+  m_PlaybackSpeed: 1
+  m_AudioOutputMode: 2
+  m_TargetAudioSources: []
+  m_DirectAudioVolumes: []
+  m_Url: 
+  m_EnabledAudioTracks: 
+  m_DirectAudioMutes: 
+  m_ControlledAudioTrackCount: 0
+  m_PlayOnAwake: 0
+  m_SkipOnDrop: 1
+  m_Looping: 0
+  m_WaitForFirstFrame: 1
+  m_FrameReadyEventEnabled: 0
+  m_VideoShaders: []
 --- !u!1 &2104404923
 GameObject:
   m_ObjectHideFlags: 0
@@ -31921,7 +32281,7 @@ GameObject:
   - component: {fileID: 2104404924}
   - component: {fileID: 2104404926}
   - component: {fileID: 2104404925}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: XR Origin (VR)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31937,7 +32297,7 @@ Transform:
   m_GameObject: {fileID: 2104404923}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.248, z: 0}
+  m_LocalPosition: {x: -0, y: 0.78, z: -1.16}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -32075,7 +32435,7 @@ GameObject:
   - component: {fileID: 668691500525019919}
   - component: {fileID: 8223131245920987343}
   - component: {fileID: 4328033381956073870}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.005
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32093,7 +32453,7 @@ GameObject:
   - component: {fileID: 2841472602548156559}
   - component: {fileID: 4165264196947956350}
   - component: {fileID: 1913104318114560085}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.018
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32126,7 +32486,7 @@ GameObject:
   - component: {fileID: 5248642863277167655}
   - component: {fileID: 7931476005365351078}
   - component: {fileID: 2428491249084118910}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.011
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32159,7 +32519,7 @@ GameObject:
   - component: {fileID: 754339574577472631}
   - component: {fileID: 3966002204964034362}
   - component: {fileID: 9086799231366832544}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.007
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32192,7 +32552,7 @@ GameObject:
   - component: {fileID: 6181908365178420672}
   - component: {fileID: 6840680754755403629}
   - component: {fileID: 5648901704829649169}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ConolYoke.003
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32373,7 +32733,7 @@ GameObject:
   - component: {fileID: 1287831118623774619}
   - component: {fileID: 7826741931927490602}
   - component: {fileID: 6137245243670647958}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.009
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32404,7 +32764,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5305711628400807343}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ThrottleController.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32468,7 +32828,7 @@ GameObject:
   - component: {fileID: 7183822073509921135}
   - component: {fileID: 8597735526482260162}
   - component: {fileID: 2765664913636669914}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.047
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32486,7 +32846,7 @@ GameObject:
   - component: {fileID: 5638172793134332490}
   - component: {fileID: 1894151512112769121}
   - component: {fileID: 406299213814377982}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.015
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32617,7 +32977,7 @@ GameObject:
   - component: {fileID: 4607987535256125293}
   - component: {fileID: 5722435468995438680}
   - component: {fileID: 3137510617912278008}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.048
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32692,7 +33052,7 @@ GameObject:
   - component: {fileID: 4129041784732129040}
   - component: {fileID: 8940067863262508168}
   - component: {fileID: 8117573356507858258}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.004
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32759,7 +33119,7 @@ GameObject:
   - component: {fileID: 2700527824275226163}
   - component: {fileID: 1856571586708621692}
   - component: {fileID: 4160149985590595864}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.022
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32785,7 +33145,7 @@ GameObject:
   - component: {fileID: 7879687161013742978}
   - component: {fileID: 4525077307823613912}
   - component: {fileID: 8023667491614881127}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.012
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32875,7 +33235,7 @@ GameObject:
   - component: {fileID: 4591209081350441435}
   - component: {fileID: 5645025958197908885}
   - component: {fileID: 249162938227113505}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.037
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33078,7 +33438,7 @@ GameObject:
   - component: {fileID: 8996784932111681617}
   - component: {fileID: 8887807468737448911}
   - component: {fileID: 4864738651919292051}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.026
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33161,7 +33521,7 @@ GameObject:
   - component: {fileID: 5169753928716666182}
   - component: {fileID: 4497230871688725044}
   - component: {fileID: 918924985266472383}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.039
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33238,7 +33598,7 @@ GameObject:
   - component: {fileID: 8764974428602239877}
   - component: {fileID: 4695205682682617833}
   - component: {fileID: 2540934755108175557}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ConolYoke.007
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33271,7 +33631,7 @@ GameObject:
   - component: {fileID: 5464585790889163279}
   - component: {fileID: 731089819660429173}
   - component: {fileID: 2918010559272165113}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.038
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33313,7 +33673,7 @@ GameObject:
   - component: {fileID: 3738858425312263524}
   - component: {fileID: 5162101157555594533}
   - component: {fileID: 8770508409656561277}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33518,7 +33878,7 @@ GameObject:
   - component: {fileID: 8212331079749404136}
   - component: {fileID: 2265390202279377317}
   - component: {fileID: 8636132356023764729}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.003
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33615,7 +33975,7 @@ GameObject:
   - component: {fileID: 8150872671375874347}
   - component: {fileID: 1800578194543468058}
   - component: {fileID: 4338671385171465}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.025
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33761,7 +34121,7 @@ GameObject:
   - component: {fileID: 3548053129347425856}
   - component: {fileID: 9039851311619770662}
   - component: {fileID: 1016814403611344675}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.024
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33779,7 +34139,7 @@ GameObject:
   - component: {fileID: 6192714870608325819}
   - component: {fileID: 7635241392647907387}
   - component: {fileID: 4184759786124624995}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.020
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33869,7 +34229,7 @@ GameObject:
   - component: {fileID: 31184825838618876}
   - component: {fileID: 6495752677080259531}
   - component: {fileID: 7109603192854178710}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cylinder.004
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33887,7 +34247,7 @@ GameObject:
   - component: {fileID: 4546903279751447473}
   - component: {fileID: 8271183013210585663}
   - component: {fileID: 8862824306263727456}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.023
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34067,7 +34427,7 @@ GameObject:
   - component: {fileID: 4015553029434106874}
   - component: {fileID: 6623577990357116709}
   - component: {fileID: 3309343089716139964}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ConolYoke.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34552,7 +34912,7 @@ GameObject:
   - component: {fileID: 3004588675013328885}
   - component: {fileID: 7949388513434058815}
   - component: {fileID: 3887624972157358261}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.016
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34791,7 +35151,7 @@ GameObject:
   - component: {fileID: 879471310570629947}
   - component: {fileID: 8288166932403114322}
   - component: {fileID: 864289170512658096}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cylinder
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34858,7 +35218,7 @@ GameObject:
   - component: {fileID: 9148199878438952670}
   - component: {fileID: 7940650717126399957}
   - component: {fileID: 4412947560829870246}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BezierCurve.006
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34928,7 +35288,7 @@ GameObject:
   - component: {fileID: 204587003748392308}
   - component: {fileID: 8001424410191720082}
   - component: {fileID: 5481245886701422268}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.006
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34961,7 +35321,7 @@ GameObject:
   - component: {fileID: 7796521447992658724}
   - component: {fileID: 2048282442647072515}
   - component: {fileID: 1371058144229147829}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cylinder.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35066,7 +35426,7 @@ GameObject:
   - component: {fileID: 3961483615307993695}
   - component: {fileID: 5377332035654237563}
   - component: {fileID: 1292356740351875311}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.008
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35084,7 +35444,7 @@ GameObject:
   - component: {fileID: 5537641234218135270}
   - component: {fileID: 6198796086478513818}
   - component: {fileID: 7429790421615133242}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.014
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35102,7 +35462,7 @@ GameObject:
   - component: {fileID: 125221786866206036}
   - component: {fileID: 429979058973961694}
   - component: {fileID: 4668463366134065777}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.042
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35184,7 +35544,7 @@ GameObject:
   - component: {fileID: 1547990644754314589}
   - component: {fileID: 6587560286889386221}
   - component: {fileID: 7431982571421232252}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cylinder.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35274,7 +35634,7 @@ GameObject:
   - component: {fileID: 8264505617165788689}
   - component: {fileID: 1262483349248306063}
   - component: {fileID: 1056085493817845340}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.021
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35307,7 +35667,7 @@ GameObject:
   - component: {fileID: 1526851326470987128}
   - component: {fileID: 457210870539661460}
   - component: {fileID: 7479815664112745968}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BezierCurve.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35589,7 +35949,7 @@ GameObject:
   - component: {fileID: 587322265935576940}
   - component: {fileID: 6074722299350420128}
   - component: {fileID: 2074334192745097761}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35607,7 +35967,7 @@ GameObject:
   - component: {fileID: 5470372255514394991}
   - component: {fileID: 43651344109080549}
   - component: {fileID: 7882111051240829089}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ConolYoke.006
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35625,7 +35985,7 @@ GameObject:
   - component: {fileID: 5146624299831647568}
   - component: {fileID: 4240177659305592244}
   - component: {fileID: 5569234747276029097}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.028
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35651,7 +36011,7 @@ GameObject:
   - component: {fileID: 8548265358775380800}
   - component: {fileID: 4655586307098275407}
   - component: {fileID: 3999375370851991461}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.046
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35685,7 +36045,7 @@ GameObject:
   - component: {fileID: 5535877136276182910}
   - component: {fileID: 6580925090404615715}
   - component: {fileID: 1418662461497608664}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BezierCurve.007
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35711,7 +36071,7 @@ GameObject:
   - component: {fileID: 2473810110239531884}
   - component: {fileID: 3867417104818138021}
   - component: {fileID: 8873761348200377344}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ConolYoke.005
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35727,7 +36087,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8609279277888911227}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ThrottleController.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35745,7 +36105,7 @@ GameObject:
   - component: {fileID: 4266423123143811507}
   - component: {fileID: 1134182607553056933}
   - component: {fileID: 1336181026342363449}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.019
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35771,7 +36131,7 @@ GameObject:
   - component: {fileID: 2248774065309303295}
   - component: {fileID: 7457537446949535275}
   - component: {fileID: 5151333525184024481}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.043
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35838,7 +36198,7 @@ GameObject:
   - component: {fileID: 2532879928300693565}
   - component: {fileID: 5898427083950455423}
   - component: {fileID: 3902896306357462095}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ConolYoke.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35892,7 +36252,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7966198299182463501}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Shapr3D Export 2019-09-29 21H41M.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35910,7 +36270,7 @@ GameObject:
   - component: {fileID: 7835483129348840098}
   - component: {fileID: 653754473099067542}
   - component: {fileID: 4064483875328564934}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.045
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35944,7 +36304,7 @@ GameObject:
   - component: {fileID: 7839711225253732494}
   - component: {fileID: 31858890876546446}
   - component: {fileID: 5243748586715748450}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.049
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36002,7 +36362,7 @@ GameObject:
   - component: {fileID: 3167986908905071662}
   - component: {fileID: 3732477276963759640}
   - component: {fileID: 3552101577837046253}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.013
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36566,7 +36926,7 @@ GameObject:
   - component: {fileID: 4517262239392484289}
   - component: {fileID: 6448961646039638777}
   - component: {fileID: 5646758067576377463}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.030
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36752,7 +37112,7 @@ GameObject:
   - component: {fileID: 5029911854860007320}
   - component: {fileID: 967648597429611612}
   - component: {fileID: 491969749689529811}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BezierCurve.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36839,7 +37199,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4892849880863902466}
   - component: {fileID: 8351527659928109826}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: cockpit_model_vr1 copy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36906,7 +37266,7 @@ GameObject:
   - component: {fileID: 5834481887958617361}
   - component: {fileID: 59726953631236510}
   - component: {fileID: 7064877027209198796}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.029
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36924,7 +37284,7 @@ GameObject:
   - component: {fileID: 2767198862126290895}
   - component: {fileID: 8816651224624716751}
   - component: {fileID: 3546665083736649504}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BezierCurve
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36958,7 +37318,7 @@ GameObject:
   - component: {fileID: 8226089580759569855}
   - component: {fileID: 3738208430615999391}
   - component: {fileID: 7476436184734375192}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BezierCurve.005
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37048,7 +37408,7 @@ GameObject:
   - component: {fileID: 7980125973627071592}
   - component: {fileID: 8832322759151192207}
   - component: {fileID: 7084353297116355611}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.041
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37179,7 +37539,7 @@ GameObject:
   - component: {fileID: 2152457616039110710}
   - component: {fileID: 4581383513295339268}
   - component: {fileID: 3039296256840768412}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.010
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37213,7 +37573,7 @@ GameObject:
   - component: {fileID: 147122629161552312}
   - component: {fileID: 2580262060798584421}
   - component: {fileID: 8727666422514030391}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.017
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37394,7 +37754,7 @@ GameObject:
   - component: {fileID: 8071933446881661829}
   - component: {fileID: 7829067660508239073}
   - component: {fileID: 8846985545105333985}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37484,7 +37844,7 @@ GameObject:
   - component: {fileID: 4625950674107755231}
   - component: {fileID: 6762675814445513299}
   - component: {fileID: 2585669881332500387}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cylinder.003
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37517,7 +37877,7 @@ GameObject:
   - component: {fileID: 7633370923673542190}
   - component: {fileID: 7644586156031785289}
   - component: {fileID: 5296772031448840087}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube.027
   m_TagString: Untagged
   m_Icon: {fileID: 0}

@@ -42,3 +42,10 @@ print()
 print("(d)")
 df.loc[df['Consumer_ID'] == 104, 'Billing_Month'] = 'February'
 print(df)
+
+print()
+
+#(e)
+print("(e)")
+df.drop(columns=['Consumer_ID'])
+print(df)

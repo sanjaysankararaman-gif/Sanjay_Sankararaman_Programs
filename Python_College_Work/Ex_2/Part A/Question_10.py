@@ -19,7 +19,7 @@ while a: #The loop continues till a is declared as False
     else:
         neg +=1
 
-    choice = input("Enter exit to exit and enter any other character to continue:") #asking user whether they want to exit or continue
+    choice = input("Enter exit to exit and enter any other character to continue:") #asking user whather they want to exit or continue
 
     if choice.lower() == "exit": #if choice is exit, a is intiliased to False
         a = False

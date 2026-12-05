@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusEats - Order</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-light">
+
+  <nav class="navbar navbar-expand-lg bg-white shadow-sm sticky-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold text-primary" href="index.html">CampusEats</a>
+      <div class="navbar-nav ms-auto flex-row gap-3">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="menu.html">Menu</a>
+        <a class="nav-link active" href="order.html">Order</a>
+        <a class="nav-link" href="reviews.html">Reviews</a>
+        <span class="nav-link">Cart <span class="badge text-bg-danger" id="cartBadge">0</span></span>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container py-4" style="max-width: 760px;">
+    <h1 class="fw-bold text-primary mb-4">Place an Order</h1>
+
+    <!-- Problem 7: today's offer and payment -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h5 fw-bold mb-3">Today's Offer</h2>
+
+        <div class="mb-3">
+          <label for="day" class="form-label">Day of the week</label>
+          <select class="form-select" id="day">
+            <option>Monday</option>
+            <option>Tuesday</option>
+            <option>Wednesday</option>
+            <option>Thursday</option>
+            <option>Friday</option>
+            <option>Saturday</option>
+            <option>Sunday</option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <p class="form-label mb-1">Payment mode</p>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="payment" id="upi" value="UPI">
+            <label class="form-check-label" for="upi">UPI</label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="payment" id="card" value="Card">
+            <label class="form-check-label" for="card">Card</label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="payment" id="cash" value="Cash">
+            <label class="form-check-label" for="cash">Cash</label>
+          </div>
+          <div class="invalid-feedback" id="paymentFeedback">Please choose a payment mode.</div>
+        </div>
+
+        <button class="btn btn-primary" id="checkOffer">Check Offer</button>
+        <div class="alert d-none" id="offerResult" role="alert"></div>
+      </div>
+    </div>
+
+    <!-- Problem 10: customer details with validation -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h5 fw-bold mb-3">Your Details</h2>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="custName" class="form-label">Name</label>
+            <input type="text" class="form-control" id="custName" placeholder="At least 3 letters">
+            <div class="invalid-feedback">Name needs at least 3 letters.</div>
+          </div>
+          <div class="col-md-6">
+            <label for="mobile" class="form-label">Mobile number</label>
+            <input type="tel" class="form-control" id="mobile" placeholder="10 digits">
+            <div class="invalid-feedback">Enter a 10-digit mobile number.</div>
+          </div>
+          <div class="col-md-6">
+            <label for="customerType" class="form-label">I am a</label>
+            <select class="form-select" id="customerType">
+              <option>Hosteller</option>
+              <option>Day Scholar</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label for="pickupTime" class="form-label">Pickup time</label>
+            <input type="time" class="form-control" id="pickupTime" min="08:00" max="18:00">
+            <div class="invalid-feedback">Pickup must be between 08:00 and 18:00.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Problem 8 and 10: items, cart and coupon -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h5 fw-bold mb-3">Add Items</h2>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label for="item" class="form-label">Item</label>
+            <select class="form-select" id="item"></select>
+          </div>
+          <div class="col-md-3">
+            <label for="qty" class="form-label">Quantity</label>
+            <input type="number" class="form-control" id="qty" min="1" value="1">
+          </div>
+          <div class="col-md-3">
+            <label for="coupon" class="form-label">Coupon</label>
+            <input type="text" class="form-control" id="coupon" placeholder="CAMPUS10">
+          </div>
+        </div>
+
+        <button class="btn btn-outline-primary" id="addToCart">Add to Cart</button>
+        <div class="alert d-none" id="cartAlert" role="alert"></div>
+
+        <h3 class="h6 fw-bold mt-4">Cart</h3>
+        <ul class="list-group" id="cartList"></ul>
+        <div class="invalid-feedback" id="cartFeedback">Add at least one item to your cart.</div>
+      </div>
+    </div>
+
+    <!-- Bill table -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h5 fw-bold mb-3">Bill</h2>
+        <table class="table bg-white mb-0">
+          <tbody id="billBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Place order, confirmation and tracking -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <button class="btn btn-success" id="placeOrder" disabled>Place Order</button>
+
+        <div class="card bg-light mt-3 d-none" id="confirmCard">
+          <div class="card-body" id="confirmBody"></div>
+        </div>
+
+        <div class="mt-3 d-none" id="tracking">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="fw-semibold">Order status</span>
+            <div class="spinner-border spinner-border-sm text-primary" role="status" id="spinner"></div>
+          </div>
+          <div class="progress">
+            <div class="progress-bar bg-success" id="progressBar" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order history -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h5 fw-bold mb-3">Order History</h2>
+        <div class="table-responsive">
+          <table class="table table-striped align-middle mb-0">
+            <thead class="table-dark">
+              <tr>
+                <th scope="col">Order ID</th>
+                <th scope="col">Items</th>
+                <th scope="col">Total</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="menu-data.js"></script>
+  <script src="order.js"></script>
+</body>
+</html>

@@ -1,102 +1,146 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-	<title></title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Library Book Return System</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; }
+    table { border-collapse: collapse; margin-top: 1rem; width: 100%; max-width: 760px; }
+    th, td { border: 1px solid #999; padding: 8px; text-align: left; }
+    th { background: #eee; }
+    .late { color: red; }
+    .ontime { color: green; }
+    .total { font-weight: bold; margin-top: 1rem; }
+  </style>
 </head>
-
 <body>
-<h1>Library Books Management</h1>
-<forms>
+  <h1>Library Book Return System</h1>
+  <button id="showBtn">Show Fine Report</button>
+  <div id="report"></div>
 
-	<button id ='showBtn'>Show Fine Report</button>
-</forms>
-<div id = 'report'></div>
+  <script>
+    // Name: Your Name
+    // Register Number: Your Register Number
 
+    // Input data
+    const books = [
+      { title: "Let Us C", member: "student", daysKept: 10 },
+      { title: "Web Design Basics", member: "staff", daysKept: 20 },
+      { title: "Python Crash Course", member: "student", daysKept: 18 },
+      { title: "Data Structures", member: "guest", daysKept: 10 },
+      { title: "Computer Networks", member: "student", daysKept: 30 },
+      { title: "Operating Systems", member: "staff", daysKept: 35 }
+    ];
 
+    // Level 1: switch-case returns the allowed days for each member type
+    function getAllowedDays(member) {
+      switch (member) {
+        case "student":
+          return 14;
+        case "staff":
+          return 30;
+        case "guest":
+          return 7;
+        default:
+          return 0;
+      }
+    }
 
-<script>
+    // Level 2: if-else if-else applies the fine rules
+    function calculateFine(lateDays) {
+      if (lateDays <= 0) {
+        return 0;
+      } else if (lateDays <= 7) {
+        return lateDays * 2;
+      } else {
+        return lateDays * 5;
+      }
+    }
 
-const books = [ { title: "Let Us C", member: "student", daysKept: 10 }, { title: "Web Design Basics", member: "staff", daysKept: 20 }, { title: "Python Crash Course", member: "student", daysKept: 18 }, { title: "Data Structures", member: "guest", daysKept: 10 }, { title: "Computer Networks", member: "student", daysKept: 30 }, { title: "Operating Systems", member: "staff", daysKept: 35 } ];
-// Sanjay Sankararaman 26011201082
+    // ---------- Level 1: list the books with a for loop ----------
+    console.log("Books returned today:");
+    for (let i = 0; i < books.length; i++) {
+      console.log(`${i + 1}. ${books[i].title} (${books[i].member})`);
+    }
 
-function getAllowedDays(member) {
-		switch (member.toLowerCase()) {
-			case 'staff':
-				return 30;
-			case 'student':
-				return 14;
-			case 'guest':
-				return 7;
-			default:
-				return 0;
-		}
-}
+    // Level 1 test
+    console.log(getAllowedDays("staff")); // 30
 
-function getLateDays(member, daysKept) {
-	if (getAllowedDays(member) >= daysKept){
-		return 0
-	} else if (getAllowedDays(member) < daysKept){
-		return daysKept - getAllowedDays(member);
-	}
-}
+    // ---------- Level 2: build results with map (anonymous function) ----------
+    const results = books.map(function (b) {
+      const allowed = getAllowedDays(b.member);
+      const late = Math.max(0, b.daysKept - allowed);
+      const fine = calculateFine(late);
+      return {
+        title: b.title,
+        member: b.member,
+        allowed: allowed,
+        late: late,
+        fine: fine,
+        status: late > 0 ? "Late" : "On time"
+      };
+    });
 
-function calculateFine(lateDays) {
-	let fine = 0;
-	if (lateDays === 0) {
-		fine = 0;
-	} else if (lateDays >= 1 && lateDays <= 7) {
-		fine = fine + 2 * lateDays
-	} else {
-		fine = fine + 5 * lateDays
-	}
-	return fine;
-}
+    // Print each book's title, status and fine
+    results.forEach(function (r) {
+      console.log(`${r.title} - ${r.status} - Fine: Rs. ${r.fine}`);
+    });
 
-function getStatus(lateDays){
-	if (lateDays == 0){
-		return "On Time"
-	} else{
-		return "Late"
-	}
-}
+    // ---------- Level 3: array methods ----------
 
-let results = books.map(item => ({
-	title: item.title,
-	member: item.member,
-	daysAllowed: getAllowedDays(item.member),
-	lateDays: getLateDays(item.member, item.daysKept),
-	fine: calculateFine(getLateDays(item.member, item.daysKept)),
-	status: getStatus(getLateDays(item.member, item.daysKept))
-}));
+    // filter with an arrow function, then map and join
+    const lateBooks = results.filter((r) => r.status === "Late");
+    console.log(`Late books: ${lateBooks.length}`);
+    console.log(`Late titles: ${lateBooks.map((r) => r.title).join(", ")}`);
 
+    // reduce to find the total fine
+    const totalFine = results.reduce((sum, r) => sum + r.fine, 0);
+    console.log(`Total fine: Rs. ${totalFine}`);
 
-results.forEach(item => {
-	console.log('Title:',item.title);
-	console.log('Status:',item.status);
-	console.log('Fine:',item.fine);
-	
-});
+    // reduce to find the book with the highest fine
+    const highest = results.reduce((top, r) => (r.fine > top.fine ? r : top), results[0]);
+    console.log(`Highest fine: ${highest.title} Rs. ${highest.fine}`);
 
-const lateBooks = results.filter(item => item.status === "Late");
+    // for...of loop to count late books by member type
+    const counts = { student: 0, staff: 0, guest: 0 };
+    for (const r of lateBooks) {
+      counts[r.member]++;
+    }
+    console.log("Late books by member type:", counts);
 
-console.log("Number of Late Books: ", lateBooks.length);
+    // ---------- Level 3: button click callback shows the table ----------
+    document.getElementById("showBtn").addEventListener("click", function () {
+      const rows = results
+        .map(function (r) {
+          const cls = r.status === "Late" ? "late" : "ontime";
+          return `<tr class="${cls}">
+            <td>${r.title}</td>
+            <td>${r.member}</td>
+            <td>${r.allowed}</td>
+            <td>${r.late}</td>
+            <td>Rs. ${r.fine}</td>
+            <td>${r.status}</td>
+          </tr>`;
+        })
+        .join("");
 
-const lateTitles = lateBooks.map(item => item.title).join(",");
-console.log("Late Book Titles: ", lateTitles);
-
-let totalFine = results.reduce((s,item) => s + item.fine, 0);
-console.log("Total Fine: ", totalFine);
-
-
-
-
-
-
-
-
-
-
-</script>
+      document.getElementById("report").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Book</th>
+              <th>Member</th>
+              <th>Allowed Days</th>
+              <th>Late Days</th>
+              <th>Fine</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p class="total">Total fine collected: Rs. ${totalFine}</p>`;
+    });
+  </script>
 </body>
-
 </html>

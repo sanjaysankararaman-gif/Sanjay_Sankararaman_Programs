@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>25IT1733 Lab Exercises</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; color: #222; line-height: 1.4; }
+    header { background: #1f3a5f; color: #fff; padding: 1rem 2rem; }
+    header h1 { margin: 0 0 0.5rem; font-size: 1.5rem; }
+    nav a { color: #fff; margin-right: 1rem; text-decoration: none; font-size: 0.95rem; }
+    nav a:hover { text-decoration: underline; }
+    main { padding: 1rem 2rem 3rem; max-width: 960px; }
+    section { border-top: 2px solid #ddd; padding: 1.5rem 0; }
+    section h2 { margin: 0 0 0.5rem; color: #1f3a5f; }
+    section h3 { margin: 1.2rem 0 0.4rem; font-size: 1.05rem; }
+    pre.note { background: #f4f4f4; padding: 0.6rem; font-size: 0.85rem; border-radius: 4px; }
+    button { padding: 6px 12px; margin: 0.25rem 0.25rem 0.25rem 0; cursor: pointer; }
+    input, select { padding: 6px; margin: 0.25rem 0.25rem 0.25rem 0; }
+    .error { color: red; font-weight: bold; min-height: 1.2em; }
+
+    /* Profile card (Exercise 3) */
+    .profile-card { border: 2px solid #444; border-radius: 8px; padding: 1rem 1.5rem; max-width: 380px; }
+    .profile-card h2 { margin: 0 0 0.25rem; color: #222; }
+    .skill { padding: 2px 0; }
+
+    /* Shopping list (Exercise 4) */
+    .shop-list { padding-left: 0; list-style: none; max-width: 360px; }
+    .shop-list li { padding: 6px 8px; border-bottom: 1px solid #ddd; cursor: pointer; }
+    .bought { text-decoration: line-through; color: gray; }
+
+    /* Student table (Exercise 5) */
+    .student-table { border-collapse: collapse; width: 100%; max-width: 640px; margin-top: 0.5rem; }
+    .student-table th, .student-table td { border: 1px solid #999; padding: 8px; text-align: left; }
+    .student-table th { background: #eee; }
+    .high { background: #d3f9d8; font-weight: bold; }
+
+    /* Product cards (Exercise 6) */
+    .product-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .product-card { border: 1px solid #aaa; border-radius: 8px; padding: 12px; width: 200px; }
+    .product-card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+    .product-card p { margin: 4px 0; }
+    .product-message { color: red; font-weight: bold; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>25IT1733 Introduction to Web Programming: Lab Exercises</h1>
+    <nav>
+      <a href="#a1">Ex 1: Marks</a>
+      <a href="#a2">Ex 2: Books</a>
+      <a href="#p3">Ex 3: Profile Card</a>
+      <a href="#p4">Ex 4: Shopping List</a>
+      <a href="#p5">Ex 5: Students (AJAX)</a>
+      <a href="#p6">Ex 6: Products (AJAX)</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ===================== Exercise 1 ===================== -->
+    <section id="a1">
+      <h2>Exercise 1: Sorting and Searching Student Marks</h2>
+      <p>Results are printed to the browser console. Press F12 to view them.</p>
+    </section>
+    <script>
+    (function () {
+      // Exercise 1: Sorting and Searching Student Marks
+      const students = [
+        { name: "Asha", marks: 86 },
+        { name: "Ravi", marks: 72 },
+        { name: "Meena", marks: 94 },
+        { name: "Kumar", marks: 58 },
+        { name: "Divya", marks: 41 }
+      ];
+
+      function displayList(list) {
+        for (let i = 0; i < list.length; i++) {
+          console.log(`${i + 1}. ${list[i].name} - ${list[i].marks}`);
+        }
+      }
+
+      function findAverage(list) {
+        let total = 0;
+        for (let i = 0; i < list.length; i++) {
+          total += list[i].marks;
+        }
+        return total / list.length;
+      }
+
+      // Linear search: returns the position of the name, or -1 if not found
+      function searchByName(list, name) {
+        for (let i = 0; i < list.length; i++) {
+          if (list[i].name.toLowerCase() === name.toLowerCase()) {
+            return i;
+          }
+        }
+        return -1;
+      }
+
+      // Anonymous function stored in a variable
+      const getGrade = function (mark) {
+        if (mark >= 90) {
+          return "O";
+        } else if (mark >= 80) {
+          return "A+";
+        } else if (mark >= 70) {
+          return "A";
+        } else if (mark >= 60) {
+          return "B+";
+        } else if (mark >= 50) {
+          return "B";
+        } else {
+          return "RA";
+        }
+      };
+
+      // Sorting with anonymous functions (sort works on copies)
+      const byMarks = [...students].sort(function (a, b) {
+        return b.marks - a.marks;
+      });
+
+      const byName = [...students].sort(function (a, b) {
+        return a.name.localeCompare(b.name);
+      });
+
+      console.log("Original list:");
+      displayList(students);
+
+      console.log("Sorted by mark (highest first):");
+      displayList(byMarks);
+
+      console.log("Sorted by name (A to Z):");
+      displayList(byName);
+
+      console.log(`Average mark: ${findAverage(students).toFixed(2)}`);
+
+      const topper = byMarks[0];
+      console.log(`Topper: ${topper.name} with ${topper.marks} (grade ${getGrade(topper.marks)})`);
+
+      function reportSearch(name) {
+        const position = searchByName(students, name);
+        if (position === -1) {
+          console.log(`Search for "${name}": not found`);
+          return;
+        }
+        const rank = byMarks.findIndex((s) => s.name === students[position].name) + 1;
+        console.log(
+          `Search for "${name}": found at position ${position}, rank ${rank}, grade ${getGrade(students[position].marks)}`
+        );
+      }
+
+      reportSearch("Meena");
+      reportSearch("Suresh");
+    })();
+    </script>
+
+    <!-- ===================== Exercise 2 ===================== -->
+    <section id="a2">
+      <h2>Exercise 2: Book Catalogue with Sorting and Binary Search</h2>
+      <p>Results are printed to the browser console. Press F12 to view them.</p>
+    </section>
+    <script>
+    (function () {
+      // Exercise 2: Book Catalogue with Sorting and Binary Search
+      const books = [
+        { isbn: "9780000000011", title: "Web Design Basics", price: 450 },
+        { isbn: "9780000000028", title: "Data Structures in C", price: 750 },
+        { isbn: "9780000000035", title: "Python for Beginners", price: 320 },
+        { isbn: "9780000000042", title: "Introduction to JavaScript", price: 680 },
+        { isbn: "9780000000059", title: "Computer Networks Made Simple", price: 899 }
+      ];
+
+      const byIsbn = [...books].sort(function (a, b) {
+        return a.isbn.localeCompare(b.isbn);
+      });
+
+      const byPrice = [...books].sort(function (a, b) {
+        return a.price - b.price;
+      });
+
+      function displayCatalogue(list) {
+        for (let i = 0; i < list.length; i++) {
+          console.log(`${list[i].isbn} | ${list[i].title} | Rs. ${list[i].price}`);
+        }
+      }
+
+      console.log("Catalogue sorted by ISBN:");
+      displayCatalogue(byIsbn);
+
+      console.log("Catalogue sorted by price (lowest first):");
+      displayCatalogue(byPrice);
+
+      // Binary search on the ISBN-sorted list, counting steps
+      function binarySearch(list, isbn) {
+        let low = 0;
+        let high = list.length - 1;
+        let steps = 0;
+
+        while (low <= high) {
+          steps++;
+          const mid = Math.floor((low + high) / 2);
+
+          if (list[mid].isbn === isbn) {
+            return { index: mid, steps: steps };
+          } else if (list[mid].isbn < isbn) {
+            low = mid + 1;
+          } else {
+            high = mid - 1;
+          }
+        }
+        return { index: -1, steps: steps };
+      }
+
+      function reportBinarySearch(isbn) {
+        const result = binarySearch(byIsbn, isbn);
+        if (result.index === -1) {
+          console.log(`Binary search for ${isbn}: not found after ${result.steps} steps`);
+        } else {
+          console.log(
+            `Binary search for ${isbn}: found "${byIsbn[result.index].title}" after ${result.steps} steps`
+          );
+        }
+      }
+
+      reportBinarySearch("9780000000042");
+      reportBinarySearch("9780000000099");
+
+      // Linear search: titles containing a word
+      function findTitlesContaining(list, word) {
+        const found = [];
+        for (let i = 0; i < list.length; i++) {
+          if (list[i].title.toLowerCase().includes(word.toLowerCase())) {
+            found.push(list[i].title);
+          }
+        }
+        return found;
+      }
+
+      console.log(`Titles containing "Data": ${findTitlesContaining(books, "Data").join(", ")}`);
+
+      // filter() with an anonymous function
+      const cheapCount = books.filter(function (b) {
+        return b.price < 500;
+      }).length;
+      console.log(`Books priced below Rs. 500: ${cheapCount}`);
+    })();
+    </script>
+
+    <!-- ===================== Exercise 3 ===================== -->
+    <section id="p3">
+      <h2>Exercise 3: Profile Card Editor</h2>
+
+      <div class="profile-card">
+        <h2 id="cardName">Asha Kumar</h2>
+        <p id="cardCourse">B.Tech Information Technology</p>
+        <strong>Skills</strong>
+        <ul>
+          <li class="skill">HTML</li>
+          <li class="skill">CSS</li>
+          <li class="skill">JavaScript</li>
+          <li class="skill">SQL</li>
+        </ul>
+      </div>
+
+      <div>
+        <input type="text" id="nameInput" placeholder="New name">
+        <input type="text" id="courseInput" placeholder="New course">
+        <br>
+        <button id="updateBtn">Update Card</button>
+        <button id="highlightBtn">Highlight Skills</button>
+        <button id="primaryBtn">Mark Primary Skill</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+
+      <p class="error" id="profileError"></p>
+      <p>Total button clicks: <span id="clickCount">0</span></p>
+    </section>
+    <script>
+    (function () {
+      // Profile Card Editor: getElementById, getElementsByClassName, querySelector, addEventListener
+      const nameEl = document.getElementById("cardName");
+      const courseEl = document.getElementById("cardCourse");
+      const nameInput = document.getElementById("nameInput");
+      const courseInput = document.getElementById("courseInput");
+      const errorEl = document.getElementById("profileError");
+      const clickCountEl = document.getElementById("clickCount");
+
+      const originalName = nameEl.textContent;
+      const originalCourse = courseEl.textContent;
+      const originalSkills = Array.from(document.getElementsByClassName("skill")).map(
+        (li) => li.textContent
+      );
+
+      let clicks = 0;
+      let highlighted = false;
+
+      function countClick() {
+        clicks++;
+        clickCountEl.textContent = clicks;
+      }
+
+      // (i) Update Card
+      document.getElementById("updateBtn").addEventListener("click", function () {
+        countClick();
+        const newName = nameInput.value.trim();
+        const newCourse = courseInput.value.trim();
+
+        if (newName === "" || newCourse === "") {
+          errorEl.textContent = "Please enter both a name and a course.";
+          return;
+        }
+
+        errorEl.textContent = "";
+        nameEl.textContent = newName;
+        courseEl.textContent = newCourse;
+      });
+
+      // (ii) Highlight Skills, toggled on and off
+      document.getElementById("highlightBtn").addEventListener("click", function () {
+        countClick();
+        highlighted = !highlighted;
+
+        const skills = document.getElementsByClassName("skill");
+        for (let i = 0; i < skills.length; i++) {
+          skills[i].style.backgroundColor = highlighted ? "yellow" : "";
+        }
+      });
+
+      // (iii) Mark Primary Skill: only the first skill
+      document.getElementById("primaryBtn").addEventListener("click", function () {
+        countClick();
+        const firstSkill = document.querySelector(".skill");
+
+        if (!firstSkill.innerHTML.includes("(Primary)")) {
+          firstSkill.innerHTML = `<b>${originalSkills[0]} (Primary)</b>`;
+        }
+      });
+
+      // (iv) Reset restores the original card
+      document.getElementById("resetBtn").addEventListener("click", function () {
+        countClick();
+
+        nameEl.textContent = originalName;
+        courseEl.textContent = originalCourse;
+        errorEl.textContent = "";
+        highlighted = false;
+
+        const skills = document.getElementsByClassName("skill");
+        for (let i = 0; i < skills.length; i++) {
+          skills[i].textContent = originalSkills[i];
+          skills[i].style.backgroundColor = "";
+        }
+      });
+    })();
+    </script>
+
+    <!-- ===================== Exercise 4 ===================== -->
+    <section id="p4">
+      <h2>Exercise 4: Shopping List</h2>
+
+      <div>
+        <input type="text" id="itemInput" placeholder="Type an item">
+        <button id="addBtn">Add</button>
+        <button id="clearBtn">Clear Bought Items</button>
+      </div>
+
+      <p class="error" id="shopError"></p>
+      <ul class="shop-list" id="shoppingList"></ul>
+      <p id="statusLine">Items: 0 | Bought: 0</p>
+    </section>
+    <script>
+    (function () {
+      // Shopping List: getElementById, getElementsByClassName, querySelector, addEventListener
+      const itemInput = document.getElementById("itemInput");
+      const list = document.getElementById("shoppingList");
+      const errorEl = document.getElementById("shopError");
+
+      // Status line: "Items: 3 | Bought: 1"
+      function updateStatus() {
+        const total = list.children.length;
+        const bought = list.getElementsByClassName("bought").length;
+        document.querySelector("#statusLine").textContent = `Items: ${total} | Bought: ${bought}`;
+      }
+
+      document.getElementById("addBtn").addEventListener("click", function () {
+        const text = itemInput.value.trim();
+
+        if (text === "") {
+          errorEl.textContent = "Please type an item before adding.";
+          return;
+        }
+
+        errorEl.textContent = "";
+        const li = document.createElement("li");
+        li.textContent = text;
+        list.appendChild(li);
+        itemInput.value = "";
+        updateStatus();
+      });
+
+      // Click an item to mark or unmark it (one listener for all items)
+      list.addEventListener("click", function (event) {
+        const li = event.target.closest("li");
+        if (!li) return;
+
+        li.classList.toggle("bought");
+        updateStatus();
+      });
+
+      // Remove all bought items
+      document.getElementById("clearBtn").addEventListener("click", function () {
+        const boughtItems = list.getElementsByClassName("bought");
+        while (boughtItems.length > 0) {
+          boughtItems[0].remove();
+        }
+        updateStatus();
+      });
+
+      updateStatus();
+    })();
+    </script>
+
+    <!-- ===================== Exercise 5 ===================== -->
+    <section id="p5">
+      <h2>Exercise 5: Student List from a JSON File (AJAX)</h2>
+      <p>Loads the student data with <code>fetch()</code>. The data is stored inside this file, so no server is needed.</p>
+
+      <button id="loadBtn">Load Students</button>
+      <p id="studentStatus"></p>
+
+      <table class="student-table">
+        <thead>
+          <tr><th>Roll No</th><th>Name</th><th>Department</th><th>CGPA</th></tr>
+        </thead>
+        <tbody id="studentBody"></tbody>
+      </table>
+
+      <p id="studentSummary"></p>
+    </section>
+    <script>
+    (function () {
+      // Student list loaded with AJAX (fetch) without reloading the page
+      // Reads an embedded JSON block through fetch(), so the page works without a server
+      function fetchEmbedded(id) {
+        const text = document.getElementById(id).textContent.trim();
+        return fetch("data:application/json;charset=utf-8," + encodeURIComponent(text));
+      }
+
+      const loadBtn = document.getElementById("loadBtn");
+      const statusEl = document.getElementById("studentStatus");
+      const bodyEl = document.getElementById("studentBody");
+      const summaryEl = document.getElementById("studentSummary");
+
+      function showStudents(students) {
+        bodyEl.innerHTML = students
+          .map(function (s) {
+            const cls = s.cgpa >= 8.5 ? ' class="high"' : "";
+            return `<tr${cls}>
+              <td>${s.roll}</td>
+              <td>${s.name}</td>
+              <td>${s.dept}</td>
+              <td>${s.cgpa}</td>
+            </tr>`;
+          })
+          .join("");
+
+        const total = students.reduce((sum, s) => sum + s.cgpa, 0);
+        const average = total / students.length;
+        const topper = students.reduce((top, s) => (s.cgpa > top.cgpa ? s : top), students[0]);
+
+        summaryEl.textContent =
+          `Students loaded: ${students.length} | Average CGPA: ${average.toFixed(2)} | ` +
+          `Topper: ${topper.name} (${topper.cgpa})`;
+      }
+
+      loadBtn.addEventListener("click", function () {
+        statusEl.className = "";
+        statusEl.textContent = "Loading...";
+        summaryEl.textContent = "";
+        bodyEl.innerHTML = "";
+
+        fetchEmbedded("studentsJson")
+          .then(function (response) {
+            if (!response.ok) {
+              throw new Error("HTTP " + response.status);
+            }
+            return response.json();
+          })
+          .then(function (students) {
+            statusEl.textContent = "";
+            showStudents(students);
+          })
+          .catch(function (error) {
+            statusEl.className = "error";
+            statusEl.textContent =
+              "Could not load the student data (" + error.message + "). " +
+              "Please refresh the page.";
+          });
+      });
+    })();
+    </script>
+
+    <!-- ===================== Exercise 6 ===================== -->
+    <section id="p6">
+      <h2>Exercise 6: Product Catalogue with Search and Sort (AJAX)</h2>
+      <p>Loads the product data with <code>fetch()</code> on page load. The data is stored inside this file, so no server is needed.</p>
+
+      <div>
+        <input type="text" id="searchBox" placeholder="Search by name">
+        <select id="categorySelect">
+          <option>All</option>
+          <option>Accessories</option>
+          <option>Electronics</option>
+          <option>Stationery</option>
+        </select>
+        <button id="searchBtn">Search</button>
+        <button id="sortBtn">Sort by Price</button>
+      </div>
+
+      <p class="product-message" id="productMessage"></p>
+      <div class="product-row" id="productList"></div>
+    </section>
+    <script>
+    (function () {
+      // Product catalogue: AJAX on load, then search, filter and sort without reloading
+      // Reads an embedded JSON block through fetch(), so the page works without a server
+      function fetchEmbedded(id) {
+        const text = document.getElementById(id).textContent.trim();
+        return fetch("data:application/json;charset=utf-8," + encodeURIComponent(text));
+      }
+
+      const searchBox = document.getElementById("searchBox");
+      const categorySelect = document.getElementById("categorySelect");
+      const productList = document.getElementById("productList");
+      const messageEl = document.getElementById("productMessage");
+
+      let allProducts = [];
+      let currentView = [];
+
+      function showProducts(list) {
+        if (list.length === 0) {
+          productList.innerHTML = "";
+          messageEl.textContent = "No products found.";
+          return;
+        }
+
+        messageEl.textContent = "";
+        productList.innerHTML = list
+          .map(function (p) {
+            return `<div class="product-card">
+              <h3>${p.name}</h3>
+              <p>Category: ${p.category}</p>
+              <p>Price: &#8377;${p.price}</p>
+            </div>`;
+          })
+          .join("");
+      }
+
+      fetchEmbedded("productsJson")
+        .then(function (response) {
+          if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+          }
+          return response.json();
+        })
+        .then(function (data) {
+          allProducts = data;
+          currentView = data;
+          showProducts(currentView);
+        })
+        .catch(function (error) {
+          messageEl.textContent =
+            "Could not load the product data (" + error.message + ").";
+        });
+
+      // Search: name contains the typed word AND category matches the drop-down
+      document.getElementById("searchBtn").addEventListener("click", function () {
+        const word = searchBox.value.trim().toLowerCase();
+        const category = categorySelect.value;
+
+        currentView = allProducts.filter(function (p) {
+          const nameMatches = p.name.toLowerCase().includes(word);
+          const categoryMatches = category === "All" || p.category === category;
+          return nameMatches && categoryMatches;
+        });
+
+        showProducts(currentView);
+      });
+
+      // Sort by price, lowest to highest (sorts a copy of what is shown)
+      document.getElementById("sortBtn").addEventListener("click", function () {
+        currentView = [...currentView].sort(function (a, b) {
+          return a.price - b.price;
+        });
+        showProducts(currentView);
+      });
+    })();
+    </script>
+    <!-- Embedded data files (loaded with fetch() from these blocks) -->
+    <script type="application/json" id="studentsJson">
+[
+  { "roll": "25IT001", "name": "Asha", "dept": "IT", "cgpa": 8.6 },
+  { "roll": "25IT002", "name": "Ravi", "dept": "IT", "cgpa": 7.9 },
+  { "roll": "25IT003", "name": "Meena", "dept": "IT", "cgpa": 9.1 },
+  { "roll": "25IT004", "name": "Kumar", "dept": "IT", "cgpa": 6.8 }
+]
+    </script>
+    <script type="application/json" id="productsJson">
+[
+  { "name": "Wireless Mouse", "category": "Accessories", "price": 599 },
+  { "name": "Laptop Stand", "category": "Accessories", "price": 899 },
+  { "name": "USB-C Charger", "category": "Electronics", "price": 1299 },
+  { "name": "Bluetooth Speaker", "category": "Electronics", "price": 2499 },
+  { "name": "Notebook (A4)", "category": "Stationery", "price": 120 },
+  { "name": "Gel Pen Set", "category": "Stationery", "price": 250 }
+]
+    </script>
+
+  </main>
+</body>
+</html>

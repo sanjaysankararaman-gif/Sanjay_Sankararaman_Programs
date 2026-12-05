@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShopEasy Bill</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; }
+    table { border-collapse: collapse; width: 100%; max-width: 640px; margin-top: 1rem; }
+    th, td { border: 1px solid #999; padding: 8px; text-align: left; }
+    th { background: #eee; }
+    .total { font-weight: bold; font-size: 1.1rem; }
+    .rejected { color: red; }
+  </style>
+</head>
+<body>
+  <h1>ShopEasy Bill</h1>
+  <div id="bill"></div>
+
+  <script>
+    const rawCart = "Mouse|abc|2; Charger|499|; Earphones|1299|1; Bag|899|1; Lamp|350|2; Notebook|45.5|3;    ; Pen|20|5; Bottle|150|-2; Pencil Box|60|2.5";
+let isMember = true;
+let couponCode = "SAVE10";
+let giftWrap;                       // not set yet, so it is undefined
+
+console.log(`typeof rawCart: ${typeof rawCart}`);
+console.log(`typeof isMember: ${typeof isMember}`);
+console.log(`typeof giftWrap: ${typeof giftWrap}`);
+
+// ===== 2. Split the cart text into an array of entries =====
+console.log(`Raw length: ${rawCart.length}`);
+const entries = rawCart.split(";");
+console.log(`Entries: ${entries.length} | Is array? ${Array.isArray(entries)}`);
+
+// ===== 3. Clean and validate each entry =====
+const items = [];
+const rejected = [];
+let skipped = 0;
+
+for (const entry of entries) {
+  const text = entry.trim();
+  if (text === "") {
+    skipped++;                      // empty entry: skip it
+    continue;
+  }
+
+  const [name = "", priceText = "", qtyText = ""] = text.split("|").map((p) => p.trim());
+
+  let reason = null;
+  if (name === "" || priceText === "" || qtyText === "") {
+    reason = "missing price or quantity";
+  } else if (Number.isNaN(Number(priceText))) {
+    reason = "invalid price";
+  } else if (!Number.isInteger(Number(qtyText)) || Number(qtyText) <= 0) {
+    reason = "quantity must be a whole number above 0";
+  }
+
+  if (reason) {
+    rejected.push({ entry: text, reason: reason });
+  } else {
+    items.push({ name: name, price: Number(priceText), qty: Number(qtyText) });
+  }
+}
+
+console.log(`Valid items: ${items.length} | Rejected: ${rejected.length} | Skipped empty: ${skipped}`);
+
+const notebook = items.find((i) => i.name === "Notebook");
+console.log(`typeof price: ${typeof notebook.price} | price: ${notebook.price}`);
+
+rejected.forEach((r) => {
+  console.log(`Rejected -> ${r.entry} : ${r.reason}`);
+});
+
+// ===== 4. Sort the bill by line total and show it as a table =====
+const bill = items
+  .map((i) => ({ Item: i.name, Price: i.price, Qty: i.qty, "Line total": i.price * i.qty }))
+  .sort((a, b) => b["Line total"] - a["Line total"]);
+console.table(bill);
+
+// ===== 5. Array methods: subtotal, quantity, costliest, premium =====
+const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+const totalQty = items.reduce((sum, i) => sum + i.qty, 0);
+const costliest = items.reduce((top, i) => (i.price > top.price ? i : top), items[0]);
+const premium = items
+  .filter((i) => i.price >= 500)
+  .map((i) => i.name)
+  .sort();
+
+console.log(`Subtotal: Rs. ${subtotal.toFixed(2)} | Total quantity: ${totalQty}`);
+console.log(`Premium items (>= 500): ${premium.join(", ")}`);
+console.log(`Costliest item: ${costliest.name} ${costliest.price}`);
+
+// ===== 6. Checks with some(), every(), find() and includes() =====
+const hasBag = items.some((i) => i.name === "Bag");
+const allQtyOk = items.every((i) => i.qty <= 10);
+const lamp = items.find((i) => i.name === "Lamp");
+const names = items.map((i) => i.name);
+
+console.log(`Bag in cart? ${hasBag} | Every qty <= 10? ${allQtyOk}`);
+console.log(`Lamp line total: ${lamp.price * lamp.qty}`);
+console.log(`Item names include 'Mouse'? ${names.includes("Mouse")}`);
+
+// ===== 7. Billing rules =====
+// Round a money amount to paise using a whole-number percentage.
+function percentOf(amount, rate) {
+  return Math.round(amount * rate) / 100;
+}
+
+// Extension 2: to accept "save10" too, change this to couponCode.toUpperCase() === "SAVE10"
+const couponApplied = couponCode === "SAVE10";
+const discountRate = (couponApplied ? 10 : 0) + (isMember ? 5 : 0);
+const discount = percentOf(subtotal, discountRate);
+
+const afterDiscount = Math.round((subtotal - discount) * 100) / 100;
+const gst = percentOf(afterDiscount, 18);
+const delivery = isMember ? 0 : 40;   // members get free delivery
+const gift = giftWrap ?? 0;           // no gift wrap unless set
+
+const grandTotal = Math.round((afterDiscount + gst + delivery + gift) * 100) / 100;
+const payable = Math.round(grandTotal);
+
+console.log(`Coupon applied? ${couponApplied} | Discount: Rs. ${discount.toFixed(2)}`);
+console.log(`After discount: Rs. ${afterDiscount.toFixed(2)}`);
+console.log(`GST 18%: Rs. ${gst.toFixed(2)} | Delivery: Rs. ${delivery} | Gift wrap: Rs. ${gift}`);
+console.log(`Grand total: Rs. ${grandTotal.toFixed(2)} | Payable (rounded): Rs. ${payable}`);
+
+// EMI: four equal payments, the last one takes the remainder
+const emiCount = 5;
+const emiAmount = Math.floor(payable / emiCount);
+const lastEmi = payable - emiAmount * (emiCount - 1);
+console.log(`EMI x ${emiCount} : four of ${emiAmount} and last ${lastEmi}`);
+
+// ===== 8. Counting, comparisons and operators =====
+const earphones = items.find((i) => i.name === "Earphones");
+console.log(`Earphones price after two 10% drops: ${(earphones.price * 0.9 * 0.9).toFixed(2)}`);
+
+let counted = 0;
+items.forEach(() => {
+  counted++;
+});
+console.log(`Items counted with ++: ${counted}`);
+
+console.log(`"1299" == 1299 : ${"1299" == 1299} | "1299" === 1299 : ${"1299" === 1299}`);
+console.log(`Payable != 0 : ${payable !== 0} | Costliest !== 'Bag' : ${costliest.name !== "Bag"}`);
+console.log(`"Bag" < "Pen" : ${"Bag" < "Pen"}`);
+
+// ===== 9. Show the bill on the web page =====
+function showBillOnPage() {
+  const rows = bill
+    .map((row) => {
+      const style = row.Price >= 500 ? ' style="font-weight: bold;"' : "";
+      return `<tr${style}>
+        <td>${row.Item}</td>
+        <td>${row.Price}</td>
+        <td>${row.Qty}</td>
+        <td>${row["Line total"]}</td>
+      </tr>`;
+    })
+    .join("");
+
+  const rejectedList = rejected
+    .map((r) => `<li>Rejected: ${r.entry} (${r.reason})</li>`)
+    .join("");
+
+  document.getElementById("bill").innerHTML = `
+    <table>
+      <thead>
+        <tr><th>Item</th><th>Price</th><th>Qty</th><th>Line total</th></tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p>Subtotal: Rs. ${subtotal.toFixed(2)}</p>
+    <p>Discount (${discountRate}%): Rs. ${discount.toFixed(2)}</p>
+    <p>After discount: Rs. ${afterDiscount.toFixed(2)}</p>
+    <p>GST 18%: Rs. ${gst.toFixed(2)} | Delivery: Rs. ${delivery} | Gift wrap: Rs. ${gift}</p>
+    <p class="total">Payable: Rs. ${payable} (${emiCount} EMIs: 4 x ${emiAmount} + ${lastEmi})</p>
+    <ul class="rejected">${rejectedList}</ul>`;
+}
+
+showBillOnPage();
+  </script>
+</body>
+</html>

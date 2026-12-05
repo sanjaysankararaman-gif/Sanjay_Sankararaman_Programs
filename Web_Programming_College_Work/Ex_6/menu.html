@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusEats - Menu</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+  <style>
+    .veg-card { border: 2px solid #2b8a3e !important; }
+    .nonveg-card { border: 2px solid #c92a2a !important; }
+    .menu-img { height: 160px; object-fit: cover; }
+  </style>
+</head>
+<body class="bg-light">
+
+  <nav class="navbar navbar-expand-lg bg-white shadow-sm sticky-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold text-primary" href="index.html">CampusEats</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link active" href="menu.html">Menu</a></li>
+          <li class="nav-item"><a class="nav-link" href="order.html">Order</a></li>
+          <li class="nav-item"><a class="nav-link" href="reviews.html">Reviews</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <header class="container text-center py-4">
+    <h1 class="fw-bold text-danger">Our Menu</h1>
+    <p class="text-secondary">Veg items have a green border, non-veg items a red one.</p>
+  </header>
+
+  <!-- Category buttons -->
+  <section class="container mb-3">
+    <div class="btn-group flex-wrap w-100 justify-content-center" role="group" aria-label="Filter by category">
+      <button type="button" class="btn btn-primary" data-category="all">All</button>
+      <button type="button" class="btn btn-outline-secondary" data-category="breakfast">Breakfast</button>
+      <button type="button" class="btn btn-outline-secondary" data-category="lunch">Lunch</button>
+      <button type="button" class="btn btn-outline-secondary" data-category="snacks">Snacks</button>
+      <button type="button" class="btn btn-outline-secondary" data-category="beverages">Beverages</button>
+    </div>
+  </section>
+
+  <!-- Search and sort -->
+  <section class="container mb-4">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-6">
+        <input type="search" class="form-control" id="searchInput" placeholder="Search by name...">
+      </div>
+      <div class="col-md-6 d-flex gap-2 justify-content-md-end">
+        <button type="button" class="btn btn-outline-primary" data-sort="asc">Price: low to high</button>
+        <button type="button" class="btn btn-outline-primary" data-sort="desc">Price: high to low</button>
+        <button type="button" class="btn btn-outline-secondary" data-sort="none">Reset</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dynamic cards -->
+  <section class="container mb-5">
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4" id="menuGrid"></div>
+  </section>
+
+  <!-- Statistics -->
+  <section class="container mb-5">
+    <h2 class="h3 fw-bold mb-3">Menu Statistics</h2>
+    <ul class="list-group" id="stats"></ul>
+  </section>
+
+  <!-- Price table -->
+  <section class="container mb-5">
+    <h2 class="h3 fw-bold mb-3">Full Price List</h2>
+    <div class="table-responsive">
+      <table class="table table-striped table-hover align-middle bg-white shadow-sm">
+        <thead class="table-dark">
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Item</th>
+            <th scope="col">Category</th>
+            <th scope="col">Price (&#8377;)</th>
+            <th scope="col">Veg</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>Masala Dosa</td><td>Breakfast</td><td>50</td><td>Yes</td></tr>
+          <tr><td>2</td><td>Idli Vada</td><td>Breakfast</td><td>40</td><td>Yes</td></tr>
+          <tr><td>3</td><td>Veg Meals</td><td>Lunch</td><td>80</td><td>Yes</td></tr>
+          <tr class="table-warning fw-semibold"><td>4</td><td>Chicken Biryani <span class="badge text-bg-warning ms-1">Costliest</span></td><td>Lunch</td><td>120</td><td>No</td></tr>
+          <tr><td>5</td><td>Samosa</td><td>Snacks</td><td>15</td><td>Yes</td></tr>
+          <tr><td>6</td><td>Egg Puff</td><td>Snacks</td><td>20</td><td>No</td></tr>
+          <tr><td>7</td><td>Filter Coffee</td><td>Beverages</td><td>20</td><td>Yes</td></tr>
+          <tr><td>8</td><td>Fresh Lime Juice</td><td>Beverages</td><td>25</td><td>Yes</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="bg-white border-top py-4">
+    <div class="container text-center small text-muted">&copy; 2026 CampusEats. College Canteen Ordering.</div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="menu-data.js"></script>
+  <script src="menu.js"></script>
+</body>
+</html>

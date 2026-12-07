@@ -13,11 +13,18 @@ public class WarpVideoEffect : MonoBehaviour
     public string shipLayer = "Ship";
     public string warpLayer = "WarpVideo";
 
+    // True from the start of a warp until the video has finished. The lever follows this.
+    public bool WarpSequenceActive => travel.state != ShipTravel.State.Free || finishing;
+
+    // True once the clip has played all the way through. ShipTravel waits for this before it lets go of the warp.
+    public bool VideoFinished { get; private set; }
+
     ShipTravel.State lastState;
     CameraClearFlags savedClear;
     LayerMask savedMask;
     bool saved;
-    Coroutine finishRoutine;
+    bool finishing;
+    Coroutine videoRoutine;
 
     void Start()
     {
@@ -39,12 +46,11 @@ public class WarpVideoEffect : MonoBehaviour
 
     void BeginWarp()
     {
-        // A new warp can start while the last video is still playing
-        if (finishRoutine != null)
-        {
-            StopCoroutine(finishRoutine);
-            finishRoutine = null;
-        }
+        // A new warp can start while the last video is still finishing
+        if (videoRoutine != null) StopCoroutine(videoRoutine);
+
+        finishing = true;
+        VideoFinished = false;
 
         if (!saved)
         {
@@ -53,6 +59,7 @@ public class WarpVideoEffect : MonoBehaviour
             saved = true;
         }
 
+        // Blank background, and draw only the cockpit and the video screen
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = Color.black;
         cam.cullingMask = LayerMask.GetMask(shipLayer, warpLayer);
@@ -60,26 +67,44 @@ public class WarpVideoEffect : MonoBehaviour
         screen.enabled = true;
         player.time = 0;
         player.Play();
+
+        videoRoutine = StartCoroutine(WaitForVideoToEnd());
     }
 
     void EndWarp()
     {
-        // Don't stop the video here. Let it finish, then clean up.
-        finishRoutine = StartCoroutine(FinishVideo());
-    }
-
-    IEnumerator FinishVideo()
-    {
-        // Give the player a frame to start, then wait until the clip ends
-        yield return null;
-        while (player.isPlaying) yield return null;
+        // The ship has left the warp state, which only happens after the video has finished.
+        // Restore the normal view: skybox, planets, galaxy and everything else.
+        if (videoRoutine != null)
+        {
+            StopCoroutine(videoRoutine);
+            videoRoutine = null;
+        }
 
         player.Stop();
         screen.enabled = false;
-
-        // Restore the normal view, with the skybox and every object
         cam.clearFlags = savedClear;
         cam.cullingMask = savedMask;
-        finishRoutine = null;
+        finishing = false;
+        VideoFinished = false;
+    }
+
+    IEnumerator WaitForVideoToEnd()
+    {
+        // Wait up to three seconds for the clip to start, so a missing clip can't hang the warp
+        float waited = 0f;
+        while (!player.isPlaying && waited < 3f)
+        {
+            waited += Time.deltaTime;
+            yield return null;
+        }
+
+        // Then wait for the whole clip to play out
+        while (player.isPlaying)
+            yield return null;
+
+        VideoFinished = true;
+        finishing = false;
+        videoRoutine = null;
     }
 }

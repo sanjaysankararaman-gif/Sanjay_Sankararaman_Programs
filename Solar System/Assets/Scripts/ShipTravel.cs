@@ -11,15 +11,17 @@ public class ShipTravel : MonoBehaviour
     public float startDistance = 0.8f;     // how far from Earth's centre the ship starts
 
     [Header("Warp")]
+    [Header("Warp")]
     public SpacecraftMove manualControl;   // the SpacecraftMove on this same object
     public ShipGuard guard;                // the ShipGuard on this same object
+    public WarpVideoEffect videoSync;      // the WarpVideoEffect, so the warp waits for the video
     public float warpUnitsPerSecond = 150f;
     public float minWarpTime = 4f;
     public float maxWarpTime = 10f;
     public float alignTurnSpeed = 45f;     // degrees per second while lining up
     public float alignTolerance = 3f;      // degrees
     public float maxAlignTime = 3f;        // safety net: warp anyway after this long
-
+    
     [Header("Testing without VR: keys 1-9 pick, Enter engages, Backspace cancels")]
     public Destination[] quickList;
 
@@ -156,7 +158,7 @@ public class ShipTravel : MonoBehaviour
             transform.rotation = Quaternion.RotateTowards(transform.rotation, goal, 90f * Time.deltaTime);
         }
 
-        if (t >= 1f) Arrive();
+        if (t >= 1f && (videoSync == null || videoSync.VideoFinished)) Arrive();    
     }
 
     void Arrive()

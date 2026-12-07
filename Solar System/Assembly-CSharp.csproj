@@ -53,6 +53,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets/Starfield Skybox/Demo/Script/LookCamera.cs" />
+    <Compile Include="Assets/Scripts/TitleCard.cs" />
     <Compile Include="Assets/Scripts/ShipGuard.cs" />
     <Compile Include="Assets/Scripts/AimAtTarget.cs" />
     <Compile Include="Assets/Scripts/WarpEffect.cs" />
@@ -62,6 +63,7 @@
     <Compile Include="Assets/Scripts/CometTrail.cs" />
     <Compile Include="Assets/TutorialInfo/Scripts/Readme.cs" />
     <Compile Include="Assets/Scripts/WarpVideoEffect.cs" />
+    <Compile Include="Assets/Scripts/TourDirector.cs" />
     <Compile Include="Assets/Scripts/CameraKeyMove.cs" />
     <Compile Include="Assets/Scripts/AsteroidBelt.cs" />
     <Compile Include="Assets/Scripts/GalaxyGenerator.cs" />

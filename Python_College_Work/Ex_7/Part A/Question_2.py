@@ -5,10 +5,10 @@ def assignment_analyser(file_name):
     words, char = 0, 0
     for i in a:
             for j in i:
-                if i != '\n':
+                if j != '\n':
                     char +=1
-            for j in i.rstrip('\n').split():
-                words += 1
+            words+= len(i.rstrip('\n').split())
+
     f.close()
     return char, words, l
 

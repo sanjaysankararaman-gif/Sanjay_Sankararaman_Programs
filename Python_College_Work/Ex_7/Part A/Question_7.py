@@ -7,7 +7,7 @@ def sort_studentname():
     a = f.readlines()
     a = sorted(a)
     for i in a:
-        f1.write(i)
+        f1.write(i + '\n')
 
     f.close()
     f1.close()

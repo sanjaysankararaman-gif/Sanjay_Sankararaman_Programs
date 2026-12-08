@@ -11,15 +11,17 @@ def read_content():
     a = f.read()
     d,u,l = 0,0,0
     for i in a:
-        if i.isdigit():
-            d += 1
-        elif i.isupper():
-            u += 1
-        elif i.islower():
-            l += 1
+        if i !='/n':
+            if i.isdigit():
+                d += 1
+            elif i.isupper():
+                u += 1
+            elif i.islower():
+                l += 1
     return d, u , l
 
 append_lines()
+f.seek(0)
 read_content()
 
 f.close()

@@ -2,10 +2,13 @@ f = open('secret.txt', 'r')
 f1 = open('decoded.txt', 'w+')
 
 a = f.readlines()
-for i in a:
-    for j in i.rstrip('\n').split():
-        f1.write(j+'\n')
+l = []
+for i in range(len(a)):
+    l.append(a[i].rstrip('\n'))
+for i in l[::-1]:
+    f1.write(i[::-1] + '\n')
 
+f1.seek(0)
 b = f1.readline()
 while b:
     print(b)

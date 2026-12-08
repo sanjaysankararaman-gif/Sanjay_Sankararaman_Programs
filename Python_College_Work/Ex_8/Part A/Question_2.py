@@ -20,7 +20,7 @@ print()
 #(b)
 print("(b)")
 print("Calorie values of 3rd member across all sessions: ", calories[2,::])
-print("Calories values of first 2 sessions of all members: ", calories[::,0:1])
+print("Calories values of first 2 sessions of all members: ", calories[::,0:2])
 
 print()
 

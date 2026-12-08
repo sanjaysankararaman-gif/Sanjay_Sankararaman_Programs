@@ -1,5 +1,6 @@
 import sys
 
+print(sys.argv)
 args = sys.argv[1:]
 marks = args[1:]
 

@@ -10,5 +10,4 @@ then
 else
 	echo "Good Evening"
 
-
 fi

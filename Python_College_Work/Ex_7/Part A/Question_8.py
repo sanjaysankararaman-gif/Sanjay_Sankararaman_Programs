@@ -3,8 +3,8 @@ def Find_all(file_name):
     f = open(file_name, 'r')
     a = f.readline()
     while a:
-        a = a.rstrip('\n')
-        for i in a.split():
+        b = a.rstrip('\n')
+        for i in b.split():
             if i.lower() not in d:
                 d[i.lower()] = 1
             else:

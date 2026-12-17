@@ -3,8 +3,8 @@ def display_words():
     a = f.readline()
     print("Words with less than 4 characters:")
     while a:
-        a = a.rstrip('\n')
-        for i in a.split():
+        b = a.rstrip('\n')
+        for i in b.split():
             if len(i) < 4:
                 print(i)
             else:

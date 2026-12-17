@@ -8,10 +8,10 @@ f1 = open('sentiment_report.txt', 'w')
 a = f.readline()
 while a:
     p,ne = 0,0
-    a = a.rstrip('\n')
-    for i in a.split():
+    a = b.rstrip('\n')
+    for i in b.split():
         if i.lower() in pos_keywords:
-            P += 1
+            p += 1
         elif i.lower() in neg_keywords:
             ne += 1
     if p > ne:

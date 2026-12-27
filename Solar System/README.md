@@ -2,6 +2,12 @@
 
 An interactive, immersive Solar System built in Unity for VR. The aim is to let the user move through a scaled, animated model of the Solar System and look closely at the planets, moons and other objects. **Status: in progress.**
 
+## Play It Online
+
+**[Orbit – Solar System Walkthrough](https://play.unity.com/en/games/16d97166-ce28-4bb4-97eb-2d2b417a39d9/orbit-walkthrough)**
+
+A fully interactive version of the Solar System that runs in a browser or on a phone, with no download needed. It is a test version built with Unity Spark, Unity's AI-assisted tool, so it is not VR compatible. The VR version in this folder is the one built by hand in Unity.
+
 ## Features so far
 
 - Planets orbiting the Sun, driven by an orbit script

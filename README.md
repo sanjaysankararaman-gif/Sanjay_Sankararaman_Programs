@@ -7,7 +7,7 @@ Hi, I'm Sanjay Sankararaman, a B.Tech Information Technology student at Shiv Nad
 | Project | Description | Tech |
 |---|---|---|
 | [Typing Trainer](./Typing%20Trainer) | A blind typing exercise that plays audio of letters and prompts the user to type them, with practice and test modes | Python, pygame |
-| [Solar System (VR)](./Solar%20System) | An interactive, immersive VR Solar System with orbiting planets, moons, an asteroid belt and a comet *(In Progress)* | Unity, C#, XR Interaction Toolkit |
+| [Solar System (VR)](./Solar%20System) | An interactive, immersive VR Solar System with orbiting planets, moons, an asteroid belt and a comet *(In Progress)*. A browser and mobile version is playable [here](https://play.unity.com/en/games/16d97166-ce28-4bb4-97eb-2d2b417a39d9/orbit-walkthrough). | Unity, C#, XR Interaction Toolkit |
 
 *More projects will be added here as I build them.*
 

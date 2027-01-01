@@ -1,0 +1,37 @@
+package com.example.etaalarm.data.local
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+/**
+ * Room table definition for a saved reminder.
+ *
+ * SQL equivalent:
+ * CREATE TABLE reminders (
+ *   id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+ *   name TEXT NOT NULL,
+ *   lat REAL NOT NULL,
+ *   lng REAL NOT NULL,
+ *   leadTimeMinutes INTEGER NOT NULL,
+ *   soundUri TEXT NOT NULL,
+ *   enabled INTEGER NOT NULL
+ * );
+ *
+ * Convention:
+ * - leadTimeMinutes == 0  -> Arrival reminder (ring on entering destination geofence)
+ * - leadTimeMinutes > 0   -> ETA reminder (ring when traffic-aware ETA <= leadTimeMinutes)
+ */
+@Entity(tableName = "reminders")
+data class ReminderEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0L,
+    val name: String,
+    val lat: Double,
+    val lng: Double,
+    val leadTimeMinutes: Int,
+    val soundUri: String = "",
+    val enabled: Boolean = true,
+) {
+    val isArrivalReminder: Boolean
+        get() = leadTimeMinutes == 0
+}

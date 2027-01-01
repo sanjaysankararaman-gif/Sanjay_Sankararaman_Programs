@@ -12,10 +12,14 @@ import com.example.etaalarm.ui.list.ReminderListScreen
 @Composable
 fun MainNavigation() {
     val backStack = rememberNavBackStack(ReminderListRoute)
+    val navigateBack: () -> Unit = {
+        // Keep the root destination on the stack; NavDisplay requires a non-empty back stack.
+        if (backStack.size > 1) backStack.removeLastOrNull()
+    }
 
     NavDisplay(
         backStack = backStack,
-        onBack = { backStack.removeLastOrNull() },
+        onBack = navigateBack,
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             // Gives each screen its own ViewModel lifecycle so it resets when closed
@@ -31,7 +35,7 @@ fun MainNavigation() {
             entry<ReminderEditRoute> { route ->
                 ReminderEditScreen(
                     reminderId = route.reminderId,
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = navigateBack,
                 )
             }
         },

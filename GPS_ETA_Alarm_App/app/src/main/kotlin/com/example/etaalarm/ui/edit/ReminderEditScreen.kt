@@ -5,6 +5,8 @@ import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -43,6 +45,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +59,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.etaalarm.BuildConfig
@@ -82,6 +90,25 @@ fun ReminderEditScreen(
         factory = ReminderEditViewModel.factory(app.reminderRepository, reminderId),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // For a new reminder, center the starting destination near the user's last location.
+    // Existing reminders retain their saved coordinates; denied permission keeps Bengaluru as fallback.
+    LaunchedEffect(reminderId) {
+        val hasLocationPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (reminderId == null && hasLocationPermission) {
+            try {
+                LocationServices.getFusedLocationProviderClient(context)
+                    .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
+                    .addOnSuccessListener { location ->
+                        val current = viewModel.uiState.value
+                        if (location != null && current.name.isBlank() && current.latText == "12.9716" && current.lngText == "77.5946") {
+                            viewModel.onLocationPicked(location.latitude, location.longitude)
+                        }
+                    }
+            } catch (_: SecurityException) { }
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.setOnSavedListener { savedReminder ->
@@ -175,16 +202,40 @@ internal fun ReminderEditContent(
     var searchResults by remember { mutableStateOf<List<TomTomPlaceSuggestion>>(emptyList()) }
     var isSearching by remember { mutableStateOf(false) }
 
+    LaunchedEffect(searchQuery) {
+        val query = searchQuery.trim()
+        if (query.length < 2) {
+            searchResults = emptyList()
+            isSearching = false
+        } else {
+            kotlinx.coroutines.delay(350)
+            isSearching = true
+            searchResults = TomTomApiClient.searchPlaces(query, limit = 6)
+            isSearching = false
+        }
+    }
+
     Scaffold(
         modifier = modifier,
+        containerColor = Color(0xFFF3F2EC),
         topBar = {
             TopAppBar(
-                title = { Text(if (isEditing) "Edit Reminder" else "New Reminder") },
+                title = {
+                    Column {
+                        Text(if (isEditing) "UPDATE DESTINATION" else "NEW DESTINATION", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9ED7C7), letterSpacing = 1.8.sp)
+                        Text(if (isEditing) "Edit reminder" else "Add a reminder", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color(0xFF173A3B),
+                    navigationIconContentColor = Color.White,
+                    titleContentColor = Color.White,
+                ),
             )
         },
     ) { innerPadding ->
@@ -205,9 +256,10 @@ internal fun ReminderEditContent(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = 18.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            FormSection(eyebrow = "01  /  DETAILS", title = "Name this place") {
             OutlinedTextField(
                 value = uiState.name,
                 onValueChange = onNameChange,
@@ -216,9 +268,10 @@ internal fun ReminderEditContent(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+            }
 
             // --- Destination picker (TomTom Search + Interactive Map) ---
-            Text("Destination", style = MaterialTheme.typography.titleMedium)
+            FormSection(eyebrow = "02  /  DESTINATION", title = "Where should we watch?") {
 
             if (hasApiKey) {
                 Row(
@@ -229,21 +282,17 @@ internal fun ReminderEditContent(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        label = { Text("Search place (TomTom)") },
+                        label = { Text("Search places nearby") },
                         placeholder = { Text("e.g., MG Road, Bengaluru") },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(
-                        onClick = {
-                            if (searchQuery.trim().length >= 2) {
-                                scope.launch {
-                                    isSearching = true
-                                    searchResults = TomTomApiClient.searchPlaces(searchQuery)
-                                    isSearching = false
-                                }
-                            }
-                        },
+                        onClick = { if (searchQuery.trim().length >= 2) scope.launch {
+                            isSearching = true
+                            searchResults = TomTomApiClient.searchPlaces(searchQuery, limit = 6)
+                            isSearching = false
+                        } },
                     ) {
                         if (isSearching) {
                             CircularProgressIndicator(modifier = Modifier.padding(4.dp), strokeWidth = 2.dp)
@@ -334,6 +383,7 @@ internal fun ReminderEditContent(
                     }
                 }
             }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -358,7 +408,7 @@ internal fun ReminderEditContent(
             }
 
             // --- When to remind ---
-            Text("When to remind me", style = MaterialTheme.typography.titleMedium)
+            FormSection(eyebrow = "03  /  TIMING", title = "Choose your arrival cue") {
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
@@ -390,9 +440,10 @@ internal fun ReminderEditContent(
                     )
                 }
             }
+            }
 
             // --- Sound picker ---
-            Text("Alarm sound", style = MaterialTheme.typography.titleMedium)
+            FormSection(eyebrow = "04  /  SOUND", title = "Pick your signal") {
 
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -421,6 +472,7 @@ internal fun ReminderEditContent(
                     },
                 )
             }
+            }
 
             uiState.errorMessage?.let { msg ->
                 Text(
@@ -436,8 +488,26 @@ internal fun ReminderEditContent(
                 onClick = onSave,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Save Reminder")
+                Text(if (isEditing) "Save changes" else "Create reminder")
             }
+        }
+    }
+}
+
+@Composable
+private fun FormSection(eyebrow: String, title: String, content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFEFA)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(eyebrow, style = MaterialTheme.typography.labelSmall, color = Color(0xFF28736D), letterSpacing = 1.4.sp)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Color(0xFF173A3B))
+            content()
         }
     }
 }

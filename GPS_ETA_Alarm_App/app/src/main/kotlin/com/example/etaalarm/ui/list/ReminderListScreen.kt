@@ -1,12 +1,14 @@
 package com.example.etaalarm.ui.list
 
 import android.Manifest
+import android.location.Geocoder
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,15 +52,20 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -259,13 +266,13 @@ internal fun ReminderListContent(
     onDelete: (ReminderEntity) -> Unit,
     onCheckEtaNowClick: () -> Unit = {},
     onTestAlarmClick: () -> Unit = {},
+    modifier: Modifier = Modifier,
     hasFineLocation: Boolean = true,
     hasBackgroundLocation: Boolean = true,
     hasNotifications: Boolean = true,
     onRequestFineLocation: () -> Unit = {},
     onRequestBackgroundLocation: () -> Unit = {},
     onRequestNotifications: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     var pendingDelete by remember { mutableStateOf<ReminderEntity?>(null) }
 
@@ -273,7 +280,12 @@ internal fun ReminderListContent(
         modifier = modifier,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                title = {
+                    Column {
+                        Text("FIELD NOTES", style = MaterialTheme.typography.labelSmall, letterSpacing = 2.2.sp)
+                        Text("Your places", style = MaterialTheme.typography.titleLarge)
+                    }
+                },
                 actions = {
                     IconButton(onClick = onCheckEtaNowClick) {
                         Icon(
@@ -289,9 +301,9 @@ internal fun ReminderListContent(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    containerColor = Color(0xFFF3F2EC),
+                    titleContentColor = Color(0xFF172A2B),
+                    actionIconContentColor = Color(0xFF176C68),
                 ),
             )
         },
@@ -306,6 +318,24 @@ internal fun ReminderListContent(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
+            if (uiState is MainScreenUiState.Success) {
+                val count = (uiState as MainScreenUiState.Success).reminders.count { it.enabled }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)
+                        .background(Color(0xFF173A3B), shape = MaterialTheme.shapes.extraLarge)
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column {
+                        Text("ON THE RADAR", color = Color(0xFF9ED7C7), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.6.sp)
+                        Spacer(Modifier.height(4.dp))
+                        Text("${uiState.reminders.size} saved places", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text("$count ACTIVE", color = Color(0xFF173A3B), style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.background(Color(0xFFB9E6D6), MaterialTheme.shapes.large).padding(horizontal = 10.dp, vertical = 7.dp))
+                }
+            }
             if (!hasFineLocation || !hasBackgroundLocation || !hasNotifications) {
                 PermissionSetupCard(
                     hasFineLocation = hasFineLocation,
@@ -346,7 +376,7 @@ internal fun ReminderListContent(
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(16.dp),
+                            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 100.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             items(uiState.reminders, key = { it.id }) { reminder ->
@@ -483,19 +513,36 @@ private fun ReminderCard(
     onToggleEnabled: () -> Unit,
     onDeleteClick: () -> Unit,
 ) {
-    val containerColor = if (reminder.enabled) {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLowest
+    val context = LocalContext.current
+    val placeLabel by produceState(initialValue = "Resolving place…", reminder.id, reminder.lat, reminder.lng) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                if (!Geocoder.isPresent()) return@withContext "Saved destination"
+                @Suppress("DEPRECATION")
+                val address = Geocoder(context, Locale.getDefault())
+                    .getFromLocation(reminder.lat, reminder.lng, 1)
+                    ?.firstOrNull()
+                address?.let { result ->
+                    result.featureName?.takeIf { it.isNotBlank() }
+                        ?: result.subLocality?.takeIf { it.isNotBlank() }
+                        ?: result.locality?.takeIf { it.isNotBlank() }
+                        ?: result.subAdminArea?.takeIf { it.isNotBlank() }
+                        ?: result.adminArea?.takeIf { it.isNotBlank() }
+                        ?: "Saved destination"
+                } ?: "Saved destination"
+            } catch (_: Exception) {
+                "Saved destination"
+            }
+        }
     }
-
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
+        colors = CardDefaults.cardColors(containerColor = if (reminder.enabled) Color(0xFFFFFEFA) else Color(0xFFE9E8E1)),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (reminder.enabled) 2.dp else 0.dp),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(18.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -509,15 +556,22 @@ private fun ReminderCard(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = String.format(Locale.US, "%.4f, %.4f", reminder.lat, reminder.lng),
+                        text = placeLabel,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(
-                    checked = reminder.enabled,
-                    onCheckedChange = { onToggleEnabled() },
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = if (reminder.enabled) "Alarm on" else "Alarm off",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (reminder.enabled) Color(0xFF28736D) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Switch(
+                        checked = reminder.enabled,
+                        onCheckedChange = { onToggleEnabled() },
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))

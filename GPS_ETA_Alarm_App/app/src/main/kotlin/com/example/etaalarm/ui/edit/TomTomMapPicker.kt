@@ -1,38 +1,48 @@
 package com.example.etaalarm.ui.edit
 
-import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.Manifest
+import android.content.pm.PackageManager
+import android.location.Location
 import android.util.Log
 import android.view.MotionEvent
-import android.webkit.ConsoleMessage
-import android.webkit.JavascriptInterface
-import android.webkit.WebChromeClient
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.webkit.WebResourceRequest
+import android.view.View
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
-import org.json.JSONObject
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import kotlin.math.PI
+import kotlin.math.atan
+import kotlin.math.floor
+import kotlin.math.sinh
 
-/**
- * Interactive TomTom map picker rendered inside a WebView using Leaflet + TomTom Raster Tiles.
- *
- * Using raster PNG tiles instead of WebGL avoids blank-canvas issues on Android emulators
- * and older devices, while loading faster and using less battery.
- */
-@SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 @Composable
 fun TomTomMapPicker(
     apiKey: String,
@@ -41,164 +51,177 @@ fun TomTomMapPicker(
     onLocationPicked: (Double, Double) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val currentOnLocationPicked by rememberUpdatedState(onLocationPicked)
-    var webViewRef by remember { mutableStateOf<WebView?>(null) }
-    var pageLoaded by remember { mutableStateOf(false) }
-    var mapError by remember { mutableStateOf<String?>(null) }
-
-    val initialHtml = remember(apiKey) {
-        buildTomTomLeafletHtml(
-            apiKey = apiKey,
-            initialLat = lat,
-            initialLng = lng,
-        )
-    }
-
-    // Keep marker synced whenever lat/lng updates from Compose (place search or manual edit)
-    LaunchedEffect(lat, lng, pageLoaded) {
-        if (pageLoaded) {
-            webViewRef?.evaluateJavascript("window.setPin($lat, $lng);", null)
-        }
-    }
-
+    val context = LocalContext.current
+    val currentOnLocationPicked = rememberUpdatedState(onLocationPicked)
+    val mapView = remember(apiKey) { TomTomTileMapView(context, apiKey) { a, b -> currentOnLocationPicked.value(a, b) } }
+    LaunchedEffect(lat, lng) { mapView.setLocation(lat, lng) }
+    DisposableEffect(mapView) { onDispose { mapView.close() } }
     Box(modifier = modifier) {
-    AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { context ->
-            WebView(context).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                webChromeClient = object : WebChromeClient() {
-                    override fun onConsoleMessage(msg: ConsoleMessage): Boolean {
-                        Log.d("TomTomMapPicker", "${msg.messageLevel()}: ${msg.message()}")
-                        if (msg.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                            mapError = msg.message()
-                        }
-                        return true
-                    }
+        AndroidView(modifier = Modifier.matchParentSize(), factory = { mapView }, update = {})
+        Column(modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+            FloatingActionButton(onClick = {
+                val permitted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (permitted) {
+                    try {
+                        LocationServices.getFusedLocationProviderClient(context)
+                            .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
+                            .addOnSuccessListener { location ->
+                                if (location != null) {
+                                    mapView.setLocation(location.latitude, location.longitude)
+                                    currentOnLocationPicked.value(location.latitude, location.longitude)
+                                }
+                            }
+                    } catch (e: SecurityException) { Log.w("TomTomMapPicker", "Location permission unavailable", e) }
                 }
-                webViewClient = object : WebViewClient() {
-                    override fun onPageFinished(view: WebView?, url: String?) {
-                        pageLoaded = true
-                        view?.evaluateJavascript("window.setPin($lat, $lng);", null)
-                    }
-
-                    override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: android.webkit.WebResourceError?) {
-                        if (request?.isForMainFrame == true) mapError = error?.description?.toString() ?: "Map page failed to load"
-                    }
-                }
-
-                // Prevent the parent verticalScroll from stealing map drag gestures
-                setOnTouchListener { view, event ->
-                    when (event.actionMasked) {
-                        MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
-                            view.parent?.requestDisallowInterceptTouchEvent(true)
-                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                            view.parent?.requestDisallowInterceptTouchEvent(false)
-                    }
-                    false
-                }
-
-                addJavascriptInterface(
-                    object {
-                        @JavascriptInterface
-                        fun onMapTapped(newLat: Double, newLng: Double) {
-                            post { currentOnLocationPicked(newLat, newLng) }
-                        }
-                    },
-                    "AndroidBridge",
-                )
-
-                loadDataWithBaseURL(
-                    "https://api.tomtom.com/",
-                    initialHtml,
-                    "text/html",
-                    "UTF-8",
-                    null,
-                )
-                webViewRef = this
+            }, modifier = Modifier.padding(bottom = 8.dp)) {
+                Icon(Icons.Default.MyLocation, contentDescription = "Use current phone location")
             }
-        },
-        onRelease = { webView ->
-            webView.destroy()
-            webViewRef = null
-        },
-    )
-        if (mapError != null) {
-            Text(
-                text = "Map load error: ${mapError}",
-                modifier = Modifier.align(Alignment.BottomCenter),
-                color = Color.White,
-                style = MaterialTheme.typography.labelSmall,
-            )
+            FloatingActionButton(onClick = mapView::zoomIn, modifier = Modifier.padding(bottom = 8.dp)) {
+                Icon(Icons.Default.Add, contentDescription = "Zoom in")
+            }
+            FloatingActionButton(onClick = mapView::zoomOut) {
+                Icon(Icons.Default.Remove, contentDescription = "Zoom out")
+            }
         }
     }
 }
 
-private fun buildTomTomLeafletHtml(
-    apiKey: String,
-    initialLat: Double,
-    initialLng: Double,
-): String {
-    val safeKeyJson = JSONObject.quote(apiKey)
-    return """
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-          <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-          <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-          <style>
-            html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #eef2f5; }
-            .pin-icon { background: transparent; border: none; }
-          </style>
-        </head>
-        <body>
-          <div id="map"></div>
-          <script>
-            var apiKey = $safeKeyJson;
-            var map = L.map('map', { zoomControl: true }).setView([$initialLat, $initialLng], 14);
+private class TomTomTileMapView(
+    context: android.content.Context,
+    private val apiKey: String,
+    private val onLocationPicked: (Double, Double) -> Unit,
+) : View(context) {
+    private var zoom = 14
+    private val tileSize = 256
+    private val executor = Executors.newFixedThreadPool(4)
+    private val tiles = ConcurrentHashMap<String, Bitmap>()
+    private val requested = ConcurrentHashMap.newKeySet<String>()
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private var centerLat = 12.9716
+    private var centerLng = 77.5946
+    private var downX = 0f
+    private var downY = 0f
+    private var lastX = 0f
+    private var lastY = 0f
+    private var moved = false
+    private val worldSize get() = tileSize * (1 shl zoom).toDouble()
 
-            L.tileLayer(
-              'https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=' + encodeURIComponent(apiKey),
-              {
-                maxZoom: 19,
-                attribution: '&copy; TomTom'
-              }
-            ).addTo(map);
+    fun setLocation(lat: Double, lng: Double) {
+        if (!lat.isFinite() || !lng.isFinite()) return
+        if (centerLat == lat && centerLng == lng) return
+        centerLat = lat
+        centerLng = lng
+        invalidate()
+    }
 
-            var pinSvg = '<svg width="32" height="42" viewBox="0 0 32 42" xmlns="http://www.w3.org/2000/svg">'
-              + '<path d="M16 0C7.16 0 0 7.16 0 16c0 12 16 26 16 26s16-14 16-26C32 7.16 24.84 0 16 0z" fill="#006684"/>'
-              + '<circle cx="16" cy="15" r="6" fill="#FFFFFF"/>'
-              + '</svg>';
+    fun zoomIn() { zoom = (zoom + 1).coerceAtMost(19); invalidate() }
+    fun zoomOut() { zoom = (zoom - 1).coerceAtLeast(3); invalidate() }
 
-            var pinIcon = L.divIcon({
-              className: 'pin-icon',
-              html: pinSvg,
-              iconSize: [32, 42],
-              iconAnchor: [16, 42]
-            });
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        canvas.drawColor(Color.rgb(238, 242, 245))
+        if (width == 0 || height == 0) return
+        val center = worldPoint(centerLat, centerLng)
+        val left = center.first - width / 2.0
+        val top = center.second - height / 2.0
+        val minX = floor(left / tileSize).toInt()
+        val maxX = floor((left + width) / tileSize).toInt()
+        val minY = floor(top / tileSize).toInt()
+        val maxY = floor((top + height) / tileSize).toInt()
+        val count = 1 shl zoom
+        for (x in minX..maxX) for (y in minY..maxY) {
+            if (y !in 0 until count) continue
+            val wrappedX = ((x % count) + count) % count
+            val key = "$wrappedX/$y"
+            val px = (x * tileSize - left).toFloat()
+            val py = (y * tileSize - top).toFloat()
+            val bitmap = tiles[key]
+            if (bitmap != null) {
+                canvas.drawBitmap(bitmap, null, android.graphics.RectF(px, py, px + tileSize, py + tileSize), paint)
+            } else {
+                fetchTile(key, wrappedX, y)
+            }
+        }
+        drawPin(canvas, width / 2f, height / 2f)
+    }
 
-            var marker = L.marker([$initialLat, $initialLng], { icon: pinIcon }).addTo(map);
+    private fun fetchTile(key: String, x: Int, y: Int) {
+        if (!requested.add(key)) return
+        executor.execute {
+            var connection: HttpURLConnection? = null
+            try {
+                val url = URL("https://api.tomtom.com/map/1/tile/basic/main/$zoom/$x/$y.png?key=$apiKey")
+                connection = (url.openConnection() as HttpURLConnection).apply { connectTimeout = 12000; readTimeout = 12000 }
+                val code = connection.responseCode
+                if (code == 200) {
+                    val bitmap = connection.inputStream.use { BitmapFactory.decodeStream(it) }
+                    if (bitmap != null) tiles[key] = bitmap else Log.e("TomTomMapPicker", "Tile decode failed: $x/$y")
+                } else {
+                    Log.e("TomTomMapPicker", "TomTom tile HTTP $code for $x/$y")
+                }
+            } catch (e: Exception) {
+                Log.e("TomTomMapPicker", "TomTom tile request failed for $x/$y: ${e.message}")
+            } finally {
+                connection?.disconnect()
+                postInvalidate()
+            }
+        }
+    }
 
-            map.on('click', function(e) {
-              var lat = e.latlng.lat;
-              var lng = e.latlng.lng;
-              marker.setLatLng([lat, lng]);
-              if (window.AndroidBridge && window.AndroidBridge.onMapTapped) {
-                window.AndroidBridge.onMapTapped(lat, lng);
-              }
-            });
+    private fun drawPin(canvas: Canvas, x: Float, y: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(0, 102, 132); style = Paint.Style.FILL }
+        val path = Path().apply {
+            moveTo(x, y + 18); cubicTo(x - 24, y - 5, x - 17, y - 25, x, y - 25)
+            cubicTo(x + 17, y - 25, x + 24, y - 5, x, y + 18); close()
+        }
+        canvas.drawPath(path, p)
+        p.color = Color.WHITE
+        canvas.drawCircle(x, y - 8, 6f, p)
+    }
 
-            window.setPin = function(lat, lng) {
-              if (!isFinite(lat) || !isFinite(lng)) return;
-              marker.setLatLng([lat, lng]);
-              map.setView([lat, lng], Math.max(map.getZoom(), 14), { animate: true });
-            };
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { downX = event.x; downY = event.y; lastX = event.x; lastY = event.y; moved = false; return true }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.x - lastX; val dy = event.y - lastY
+                if (kotlin.math.abs(event.x - downX) + kotlin.math.abs(event.y - downY) > 8f) moved = true
+                if (moved) {
+                    val center = worldPoint(centerLat, centerLng)
+                    val coords = geoPoint(center.first - dx, center.second - dy)
+                    centerLat = coords.first; centerLng = coords.second
+                    invalidate()
+                }
+                lastX = event.x; lastY = event.y; return true
+            }
+            MotionEvent.ACTION_UP -> {
+                if (!moved) {
+                    val center = worldPoint(centerLat, centerLng)
+                    val coords = geoPoint(center.first + event.x - width / 2.0, center.second + event.y - height / 2.0)
+                    centerLat = coords.first; centerLng = coords.second
+                    onLocationPicked(centerLat, centerLng); invalidate()
+                }
+                performClick(); return true
+            }
+        }
+        return true
+    }
 
-            setTimeout(function() { map.invalidateSize(); }, 250);
-          </script>
-        </body>
-        </html>
-    """.trimIndent()
+    override fun performClick(): Boolean { super.performClick(); return true }
+
+    private fun worldPoint(lat: Double, lng: Double): Pair<Double, Double> {
+        val x = (lng + 180.0) / 360.0 * worldSize
+        val sinLat = kotlin.math.sin(lat.coerceIn(-85.0, 85.0) * PI / 180.0)
+        val y = (0.5 - kotlin.math.ln((1 + sinLat) / (1 - sinLat)) / (4 * PI)) * worldSize
+        return x to y
+    }
+
+    private fun geoPoint(x: Double, y: Double): Pair<Double, Double> {
+        val lng = x / worldSize * 360.0 - 180.0
+        val n = PI - 2.0 * PI * y / worldSize
+        val lat = 180.0 / PI * atan(sinh(n))
+        return lat.coerceIn(-85.0, 85.0) to lng
+    }
+
+    fun close() { executor.shutdownNow(); tiles.values.forEach { it.recycle() }; tiles.clear() }
 }

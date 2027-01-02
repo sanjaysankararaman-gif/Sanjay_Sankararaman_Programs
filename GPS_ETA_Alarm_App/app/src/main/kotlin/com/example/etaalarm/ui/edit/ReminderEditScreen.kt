@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -216,8 +218,11 @@ internal fun ReminderEditContent(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var searchQuery by remember { mutableStateOf("") }
+    var selectedPlaceQuery by remember { mutableStateOf("") }
     var searchResults by remember { mutableStateOf<List<TomTomPlaceSuggestion>>(emptyList()) }
     var isSearching by remember { mutableStateOf(false) }
+    var mapHeightDp by remember { mutableStateOf(240f) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     val destinationLabel by produceState(
         initialValue = String.format(java.util.Locale.US, "%.5f, %.5f", uiState.parsedLat ?: 12.9716, uiState.parsedLng ?: 77.5946),
         uiState.parsedLat,
@@ -240,16 +245,24 @@ internal fun ReminderEditContent(
         }
     }
 
-    LaunchedEffect(searchQuery) {
+    LaunchedEffect(searchQuery, selectedPlaceQuery, uiState.parsedLat, uiState.parsedLng) {
         val query = searchQuery.trim()
-        if (query.length < 2) {
+        if (query.length < 2 || query == selectedPlaceQuery) {
             searchResults = emptyList()
             isSearching = false
         } else {
             kotlinx.coroutines.delay(350)
             isSearching = true
-            searchResults = TomTomApiClient.searchPlaces(query, limit = 6)
-            isSearching = false
+            try {
+                val results = TomTomApiClient.searchPlaces(
+                    query = query,
+                    nearLat = uiState.parsedLat,
+                    nearLng = uiState.parsedLng,
+                )
+                if (searchQuery.trim() == query) searchResults = results
+            } finally {
+                if (searchQuery.trim() == query) isSearching = false
+            }
         }
     }
 
@@ -327,7 +340,10 @@ internal fun ReminderEditContent(
                 ) {
                     OutlinedTextField(
                         value = searchQuery,
-                        onValueChange = { searchQuery = it },
+                        onValueChange = {
+                            selectedPlaceQuery = ""
+                            searchQuery = it
+                        },
                         label = { Text("Search places nearby") },
                         placeholder = { Text("e.g., MG Road, Bengaluru") },
                         singleLine = true,
@@ -336,7 +352,11 @@ internal fun ReminderEditContent(
                     IconButton(
                         onClick = { if (searchQuery.trim().length >= 2) scope.launch {
                             isSearching = true
-                            searchResults = TomTomApiClient.searchPlaces(searchQuery, limit = 6)
+                            searchResults = TomTomApiClient.searchPlaces(
+                                query = searchQuery,
+                                nearLat = uiState.parsedLat,
+                                nearLng = uiState.parsedLng,
+                            )
                             isSearching = false
                         } },
                     ) {
@@ -361,6 +381,7 @@ internal fun ReminderEditContent(
                                                 onNameChange(place.title)
                                             }
                                             searchResults = emptyList()
+                                            selectedPlaceQuery = place.title
                                             searchQuery = place.title
                                         }
                                         .padding(12.dp),
@@ -390,7 +411,27 @@ internal fun ReminderEditContent(
                         onLocationPicked = onLocationPicked,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(240.dp),
+                            .height(mapHeightDp.dp),
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(32.dp)
+                        .pointerInput(density) {
+                            detectVerticalDragGestures { change, dragAmount ->
+                                change.consume()
+                                mapHeightDp = (mapHeightDp + with(density) { dragAmount.toDp().value })
+                                    .coerceIn(160f, 520f)
+                            }
+                        },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "━  Drag to resize map  ━",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Card(
@@ -419,7 +460,7 @@ internal fun ReminderEditContent(
                     }
                 }
                 Text(
-                    text = "Tap anywhere on the TomTom map to drop the destination pin, or search above.",
+                    text = "Drag the map horizontally or vertically to position the pin, pinch to zoom, or search above.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

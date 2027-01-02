@@ -77,16 +77,25 @@ object TomTomApiClient {
     /**
      * Searches places by name or address using TomTom Fuzzy Search API v2.
      */
-    suspend fun searchPlaces(query: String, limit: Int = 5): List<TomTomPlaceSuggestion> =
+    suspend fun searchPlaces(
+        query: String,
+        limit: Int = 8,
+        nearLat: Double? = null,
+        nearLng: Double? = null,
+    ): List<TomTomPlaceSuggestion> =
         withContext(Dispatchers.IO) {
             val apiKey = BuildConfig.TOMTOM_API_KEY
             val trimmed = query.trim()
             if (apiKey.isBlank() || trimmed.length < 2) return@withContext emptyList()
 
             val encodedQuery = URLEncoder.encode(trimmed, "UTF-8")
+            val nearbyBias = if (nearLat != null && nearLng != null && nearLat.isFinite() && nearLng.isFinite()) {
+                "&lat=$nearLat&lon=$nearLng"
+            } else ""
             val urlString =
                 "https://api.tomtom.com/search/2/search/$encodedQuery.json" +
-                    "?key=${URLEncoder.encode(apiKey, "UTF-8")}&limit=$limit"
+                    "?key=${URLEncoder.encode(apiKey, "UTF-8")}" +
+                    "&limit=$limit&typeahead=true&language=en-IN$nearbyBias"
 
             val body = httpGet(urlString) ?: return@withContext emptyList()
             try {

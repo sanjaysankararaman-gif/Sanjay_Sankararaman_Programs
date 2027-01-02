@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.widget.Toast
 import android.util.Log
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -156,6 +157,23 @@ private class TomTomTileMapView(
     private var lastX = 0f
     private var lastY = 0f
     private var moved = false
+    private var scaleAccumulator = 1f
+    private val scaleDetector = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScale(detector: ScaleGestureDetector): Boolean {
+            scaleAccumulator *= detector.scaleFactor
+            when {
+                scaleAccumulator >= 1.25f -> {
+                    zoomIn()
+                    scaleAccumulator = 1f
+                }
+                scaleAccumulator <= 0.8f -> {
+                    zoomOut()
+                    scaleAccumulator = 1f
+                }
+            }
+            return true
+        }
+    })
     private val worldSize get() = tileSize * (1 shl zoom).toDouble()
 
     fun setLocation(lat: Double, lng: Double) {
@@ -184,25 +202,26 @@ private class TomTomTileMapView(
         for (x in minX..maxX) for (y in minY..maxY) {
             if (y !in 0 until count) continue
             val wrappedX = ((x % count) + count) % count
-            val key = "$wrappedX/$y"
+            val requestZoom = zoom
+            val key = "$requestZoom/$wrappedX/$y"
             val px = (x * tileSize - left).toFloat()
             val py = (y * tileSize - top).toFloat()
             val bitmap = tiles[key]
             if (bitmap != null) {
                 canvas.drawBitmap(bitmap, null, android.graphics.RectF(px, py, px + tileSize, py + tileSize), paint)
             } else {
-                fetchTile(key, wrappedX, y)
+                fetchTile(key, requestZoom, wrappedX, y)
             }
         }
         drawPin(canvas, width / 2f, height / 2f)
     }
 
-    private fun fetchTile(key: String, x: Int, y: Int) {
+    private fun fetchTile(key: String, requestZoom: Int, x: Int, y: Int) {
         if (!requested.add(key)) return
         executor.execute {
             var connection: HttpURLConnection? = null
             try {
-                val url = URL("https://api.tomtom.com/map/1/tile/basic/main/$zoom/$x/$y.png?key=$apiKey")
+                val url = URL("https://api.tomtom.com/map/1/tile/basic/main/$requestZoom/$x/$y.png?key=$apiKey")
                 connection = (url.openConnection() as HttpURLConnection).apply { connectTimeout = 12000; readTimeout = 12000 }
                 val code = connection.responseCode
                 if (code == 200) {
@@ -232,9 +251,25 @@ private class TomTomTileMapView(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        scaleDetector.onTouchEvent(event)
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { downX = event.x; downY = event.y; lastX = event.x; lastY = event.y; moved = false; return true }
+            MotionEvent.ACTION_DOWN -> {
+                // The map sits inside a vertically scrolling form. Keep vertical drags
+                // routed to the map instead of letting the form steal them mid-gesture.
+                parent?.requestDisallowInterceptTouchEvent(true)
+                downX = event.x
+                downY = event.y
+                lastX = event.x
+                lastY = event.y
+                moved = false
+                return true
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> { moved = true; return true }
             MotionEvent.ACTION_MOVE -> {
+                if (event.pointerCount > 1) {
+                    moved = true
+                    return true
+                }
                 val dx = event.x - lastX; val dy = event.y - lastY
                 if (kotlin.math.abs(event.x - downX) + kotlin.math.abs(event.y - downY) > 8f) moved = true
                 if (moved) {
@@ -245,14 +280,32 @@ private class TomTomTileMapView(
                 }
                 lastX = event.x; lastY = event.y; return true
             }
+            MotionEvent.ACTION_POINTER_UP -> {
+                if (event.pointerCount > 1) {
+                    val remainingIndex = if (event.actionIndex == 0) 1 else 0
+                    lastX = event.getX(remainingIndex)
+                    lastY = event.getY(remainingIndex)
+                }
+                return true
+            }
             MotionEvent.ACTION_UP -> {
                 if (!moved) {
                     val center = worldPoint(centerLat, centerLng)
                     val coords = geoPoint(center.first + event.x - width / 2.0, center.second + event.y - height / 2.0)
                     centerLat = coords.first; centerLng = coords.second
-                    onLocationPicked(centerLat, centerLng); invalidate()
                 }
+                // The pin is centered on the map. Panning moves its selected coordinates
+                // too, including vertical drags; report the final center after every gesture.
+                onLocationPicked(centerLat, centerLng)
+                invalidate()
+                parent?.requestDisallowInterceptTouchEvent(false)
                 performClick(); return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                parent?.requestDisallowInterceptTouchEvent(false)
+                moved = false
+                scaleAccumulator = 1f
+                return true
             }
         }
         return true

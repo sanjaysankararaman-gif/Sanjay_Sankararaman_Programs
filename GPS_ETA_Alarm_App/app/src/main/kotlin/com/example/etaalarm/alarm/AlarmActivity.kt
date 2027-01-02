@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.etaalarm.ui.theme.ETAAlarmTheme
+import com.example.etaalarm.AppPreferences
 
 /**
  * Full-screen alarm UI shown even when the phone is locked or the screen is off.
@@ -45,9 +46,11 @@ class AlarmActivity : ComponentActivity() {
         val title = intent.getStringExtra(AlarmScheduler.EXTRA_TITLE) ?: "Location Reminder"
         val message = intent.getStringExtra(AlarmScheduler.EXTRA_MESSAGE) ?: "Your alarm is ringing"
         val soundUri = intent.getStringExtra(AlarmScheduler.EXTRA_SOUND_URI) ?: ""
+        val note = intent.getStringExtra(AlarmScheduler.EXTRA_NOTE).orEmpty()
+        val darkTheme = AppPreferences.get(this, AppPreferences.KEY_DARK_THEME, false)
 
         setContent {
-            ETAAlarmTheme {
+            ETAAlarmTheme(darkTheme = darkTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.surface,
@@ -78,6 +81,10 @@ class AlarmActivity : ComponentActivity() {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
+                        if (note.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(text = note, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                        }
                         Spacer(modifier = Modifier.height(48.dp))
                         Button(
                             onClick = {
@@ -87,6 +94,7 @@ class AlarmActivity : ComponentActivity() {
                                     title = title,
                                     message = message,
                                     soundUri = soundUri,
+                                    note = note,
                                 )
                                 finish()
                             },
@@ -105,6 +113,7 @@ class AlarmActivity : ComponentActivity() {
                                     title = title,
                                     message = message,
                                     soundUri = soundUri,
+                                    note = note,
                                 )
                                 finish()
                             },
@@ -143,6 +152,7 @@ class AlarmActivity : ComponentActivity() {
         title: String,
         message: String,
         soundUri: String,
+        note: String,
     ) {
         val intent = Intent(this, AlarmService::class.java).apply {
             this.action = action
@@ -150,6 +160,7 @@ class AlarmActivity : ComponentActivity() {
             putExtra(AlarmScheduler.EXTRA_TITLE, title)
             putExtra(AlarmScheduler.EXTRA_MESSAGE, message)
             putExtra(AlarmScheduler.EXTRA_SOUND_URI, soundUri)
+            putExtra(AlarmScheduler.EXTRA_NOTE, note)
         }
         startService(intent)
     }

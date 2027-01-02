@@ -13,3 +13,6 @@ data object ReminderListRoute : NavKey
  */
 @Serializable
 data class ReminderEditRoute(val reminderId: Long? = null) : NavKey
+
+@Serializable
+data object SettingsRoute : NavKey

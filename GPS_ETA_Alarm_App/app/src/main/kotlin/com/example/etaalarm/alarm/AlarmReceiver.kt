@@ -16,6 +16,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val title = intent.getStringExtra(AlarmScheduler.EXTRA_TITLE) ?: "Location Reminder"
         val message = intent.getStringExtra(AlarmScheduler.EXTRA_MESSAGE) ?: "Your alarm is ringing"
         val soundUri = intent.getStringExtra(AlarmScheduler.EXTRA_SOUND_URI) ?: ""
+        val note = intent.getStringExtra(AlarmScheduler.EXTRA_NOTE).orEmpty()
 
         when (intent.action) {
             ACTION_TRIGGER_ALARM -> {
@@ -25,6 +26,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     putExtra(AlarmScheduler.EXTRA_TITLE, title)
                     putExtra(AlarmScheduler.EXTRA_MESSAGE, message)
                     putExtra(AlarmScheduler.EXTRA_SOUND_URI, soundUri)
+                    putExtra(AlarmScheduler.EXTRA_NOTE, note)
                 }
                 ContextCompat.startForegroundService(context, serviceIntent)
             }
@@ -32,6 +34,7 @@ class AlarmReceiver : BroadcastReceiver() {
             ACTION_DISMISS_ALARM -> {
                 val serviceIntent = Intent(context, AlarmService::class.java).apply {
                     action = AlarmService.ACTION_STOP_ALARM
+                    putExtra(AlarmScheduler.EXTRA_REMINDER_ID, reminderId)
                 }
                 context.startService(serviceIntent)
             }
@@ -43,6 +46,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     putExtra(AlarmScheduler.EXTRA_TITLE, title)
                     putExtra(AlarmScheduler.EXTRA_MESSAGE, message)
                     putExtra(AlarmScheduler.EXTRA_SOUND_URI, soundUri)
+                    putExtra(AlarmScheduler.EXTRA_NOTE, note)
                 }
                 context.startService(serviceIntent)
             }

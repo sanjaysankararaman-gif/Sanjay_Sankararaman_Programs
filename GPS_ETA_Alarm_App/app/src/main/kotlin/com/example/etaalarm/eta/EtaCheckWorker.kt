@@ -22,7 +22,7 @@ import kotlin.math.roundToInt
  *
  * Battery & API-cost optimizations:
  * 1. Reuses last known location first before requesting a fresh fix.
- * 2. Skips calling Google Routes API if straight-line distance is still far away
+ * 2. Skips calling TomTom Routing API if straight-line distance is still far away
  *    (too far even at ~90 km/h highway speed).
  * 3. Once ETA is within leadTimeMinutes + 20 min, hands off to an exact alarm
  *    (AlarmManager.setAlarmClock) instead of continuing to poll!
@@ -41,12 +41,21 @@ class EtaCheckWorker(
         }
 
         val app = applicationContext as EtaAlarmApp
-        val etaReminders = app.reminderRepository.getEnabledReminders()
+        val allEtaReminders = app.reminderRepository.getEnabledReminders()
             .filter { !it.isArrivalReminder }
+        if (allEtaReminders.isEmpty()) {
+            EtaWorkScheduler.cancelPeriodicWork(applicationContext)
+            return Result.success()
+        }
+        val etaReminders = allEtaReminders
+            .filter { reminder ->
+                val days = reminder.repeatDays.split(',').mapNotNull(String::toIntOrNull).toSet()
+                days.isEmpty() || java.time.LocalDate.now().dayOfWeek.value in days
+            }
 
         if (etaReminders.isEmpty()) {
-            Log.i(TAG, "No enabled ETA reminders — cancelling periodic work")
-            EtaWorkScheduler.cancelPeriodicWork(applicationContext)
+            Log.i(TAG, "No ETA reminders scheduled for today; checking again in 15 minutes")
+            EtaWorkScheduler.scheduleNextCheck(applicationContext, 15 * 60_000L)
             return Result.success()
         }
 
@@ -63,7 +72,10 @@ class EtaCheckWorker(
         )
 
         val now = System.currentTimeMillis()
+        var nextCheckDelayMillis = 15 * 60_000L
         for (reminder in etaReminders) {
+            // Recalculate any pending handoff alarm from the latest ETA result.
+            AlarmScheduler.cancelAlarm(applicationContext, reminder.id)
             val distanceMeters = FloatArray(1)
             Location.distanceBetween(
                 currentLocation.latitude,
@@ -83,6 +95,13 @@ class EtaCheckWorker(
                     "Skipping API call for '${reminder.name}': ${"%.1f".format(distKm)} km away " +
                         "(optimistic ~${optimisticMinutes.roundToInt()} min > ${reminder.leadTimeMinutes + 15} min)",
                 )
+                app.reminderRepository.updateEtaSnapshot(
+                    id = reminder.id,
+                    minutes = (distKm / 0.5).roundToInt().coerceAtLeast(1),
+                    updatedAt = now,
+                    isEstimate = true,
+                )
+                nextCheckDelayMillis = minOf(nextCheckDelayMillis, 15 * 60_000L)
                 continue
             }
 
@@ -104,6 +123,13 @@ class EtaCheckWorker(
                 est
             } ?: continue
 
+            app.reminderRepository.updateEtaSnapshot(
+                id = reminder.id,
+                minutes = etaMinutes,
+                updatedAt = System.currentTimeMillis(),
+                isEstimate = !BuildConfig.TOMTOM_API_KEY.isNotBlank(),
+            )
+
             when {
                 etaMinutes <= reminder.leadTimeMinutes -> {
                     // Already at or below the lead time — ring now!
@@ -118,7 +144,9 @@ class EtaCheckWorker(
                         title = reminder.name,
                         message = "You're about $etaMinutes min from ${reminder.name}!",
                         soundUri = reminder.soundUri,
+                        note = reminder.note,
                     )
+                    nextCheckDelayMillis = minOf(nextCheckDelayMillis, 60_000L)
                 }
 
                 etaMinutes <= reminder.leadTimeMinutes + HANDOFF_WINDOW_MINUTES -> {
@@ -137,6 +165,12 @@ class EtaCheckWorker(
                         title = reminder.name,
                         message = "About ${reminder.leadTimeMinutes} min from ${reminder.name}!",
                         soundUri = reminder.soundUri,
+                        note = reminder.note,
+                    )
+                    // Recheck just before the predicted ring time so traffic changes can adjust it.
+                    nextCheckDelayMillis = minOf(
+                        nextCheckDelayMillis,
+                        ((waitMinutes - 1).coerceAtLeast(1) * 60_000L),
                     )
                 }
 
@@ -145,10 +179,17 @@ class EtaCheckWorker(
                         TAG,
                         "'${reminder.name}' ETA is $etaMinutes min (target ${reminder.leadTimeMinutes} min). Will check again later.",
                     )
+                    val delay = when {
+                        etaMinutes > 60 -> 15 * 60_000L
+                        etaMinutes >= 20 -> 5 * 60_000L
+                        else -> ((etaMinutes - reminder.leadTimeMinutes).coerceAtLeast(1) * 60_000L)
+                    }
+                    nextCheckDelayMillis = minOf(nextCheckDelayMillis, delay)
                 }
             }
         }
 
+        EtaWorkScheduler.scheduleNextCheck(applicationContext, nextCheckDelayMillis)
         return Result.success()
     }
 

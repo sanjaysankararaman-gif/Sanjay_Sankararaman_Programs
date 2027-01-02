@@ -46,6 +46,11 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                 for (id in triggeredIds) {
                     val reminder = app.reminderRepository.getReminderById(id) ?: continue
                     if (!reminder.enabled || !reminder.isArrivalReminder) continue
+                    val repeatDays = reminder.repeatDays.split(',').mapNotNull(String::toIntOrNull).toSet()
+                    if (repeatDays.isNotEmpty() && java.time.LocalDate.now().dayOfWeek.value !in repeatDays) {
+                        Log.i(TAG, "Ignoring '${reminder.name}' arrival: not a selected repeat day")
+                        continue
+                    }
 
                     Log.i(TAG, "Arrival geofence entered for #${reminder.id} (${reminder.name})")
                     val serviceIntent = Intent(context, AlarmService::class.java).apply {
@@ -54,6 +59,7 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                         putExtra(AlarmScheduler.EXTRA_TITLE, reminder.name)
                         putExtra(AlarmScheduler.EXTRA_MESSAGE, "You've arrived at ${reminder.name}!")
                         putExtra(AlarmScheduler.EXTRA_SOUND_URI, reminder.soundUri)
+                        putExtra(AlarmScheduler.EXTRA_NOTE, reminder.note)
                     }
                     ContextCompat.startForegroundService(context, serviceIntent)
                     // Trigger one alarm at a time if multiple overlap

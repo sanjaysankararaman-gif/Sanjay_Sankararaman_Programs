@@ -17,6 +17,14 @@ import android.os.VibratorManager
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import com.example.etaalarm.R
+import com.example.etaalarm.EtaAlarmApp
+import com.example.etaalarm.eta.EtaWorkScheduler
+import com.example.etaalarm.geofence.GeofenceHelper
+import com.example.etaalarm.AppPreferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Foreground Service that keeps the alarm ringing reliably with MediaPlayer
@@ -34,11 +42,12 @@ class AlarmService : Service() {
         val title = intent?.getStringExtra(AlarmScheduler.EXTRA_TITLE) ?: "Location Reminder"
         val message = intent?.getStringExtra(AlarmScheduler.EXTRA_MESSAGE) ?: "Your alarm is ringing"
         val soundUri = intent?.getStringExtra(AlarmScheduler.EXTRA_SOUND_URI) ?: ""
+        val note = intent?.getStringExtra(AlarmScheduler.EXTRA_NOTE).orEmpty()
 
         when (intent?.action) {
             ACTION_START_ALARM -> {
                 ensureNotificationChannel()
-                val notification = buildAlarmNotification(reminderId, title, message, soundUri)
+                val notification = buildAlarmNotification(reminderId, title, message, soundUri, note)
                 startForeground(NOTIFICATION_ID, notification)
                 startRinging(soundUri)
                 startVibrating()
@@ -54,6 +63,7 @@ class AlarmService : Service() {
                     title = title,
                     message = "Snoozed • $message",
                     soundUri = soundUri,
+                    note = note,
                 )
                 Toast.makeText(this, "Alarm snoozed for 5 minutes", Toast.LENGTH_SHORT).show()
                 stopForeground(STOP_FOREGROUND_REMOVE)
@@ -62,12 +72,25 @@ class AlarmService : Service() {
 
             ACTION_STOP_ALARM -> {
                 stopRingingAndVibration()
+                disableOnceReminderIfNeeded(reminderId)
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
         }
 
         return START_NOT_STICKY
+    }
+
+    private fun disableOnceReminderIfNeeded(reminderId: Long) {
+        if (reminderId <= 0L) return
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            val app = applicationContext as EtaAlarmApp
+            val reminder = app.reminderRepository.getReminderById(reminderId) ?: return@launch
+            if (!reminder.repeatOnce) return@launch
+            app.reminderRepository.setEnabled(reminderId, false)
+            GeofenceHelper.removeReminder(this@AlarmService, reminderId)
+            EtaWorkScheduler.syncEtaWork(this@AlarmService, app.reminderRepository.getEnabledReminders())
+        }
     }
 
     private fun startRinging(soundUri: String) {
@@ -85,6 +108,8 @@ class AlarmService : Service() {
                 setAudioAttributes(alarmAttributes)
                 setDataSource(this@AlarmService, candidateUri)
                 isLooping = true
+                val volume = AppPreferences.getVolume(this@AlarmService) / 100f
+                setVolume(volume, volume)
                 prepare()
                 start()
             }
@@ -95,6 +120,8 @@ class AlarmService : Service() {
                     setAudioAttributes(alarmAttributes)
                     setDataSource(this@AlarmService, fallbackUri)
                     isLooping = true
+                    val volume = AppPreferences.getVolume(this@AlarmService) / 100f
+                    setVolume(volume, volume)
                     prepare()
                     start()
                 }
@@ -154,6 +181,7 @@ class AlarmService : Service() {
         title: String,
         message: String,
         soundUri: String,
+        note: String = "",
     ): Notification {
         val fullScreenIntent = Intent(this, AlarmActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -161,6 +189,7 @@ class AlarmService : Service() {
             putExtra(AlarmScheduler.EXTRA_TITLE, title)
             putExtra(AlarmScheduler.EXTRA_MESSAGE, message)
             putExtra(AlarmScheduler.EXTRA_SOUND_URI, soundUri)
+            putExtra(AlarmScheduler.EXTRA_NOTE, note)
         }
         val fullScreenPendingIntent = PendingIntent.getActivity(
             this,
@@ -186,6 +215,7 @@ class AlarmService : Service() {
             putExtra(AlarmScheduler.EXTRA_TITLE, title)
             putExtra(AlarmScheduler.EXTRA_MESSAGE, message)
             putExtra(AlarmScheduler.EXTRA_SOUND_URI, soundUri)
+            putExtra(AlarmScheduler.EXTRA_NOTE, note)
         }
         val snoozePendingIntent = PendingIntent.getBroadcast(
             this,

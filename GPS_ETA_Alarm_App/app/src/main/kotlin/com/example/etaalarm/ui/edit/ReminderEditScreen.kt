@@ -7,9 +7,14 @@ import android.net.Uri
 import android.os.Build
 import android.Manifest
 import android.content.pm.PackageManager
+import android.location.Geocoder
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +48,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -50,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -59,6 +66,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -75,6 +83,8 @@ import com.example.etaalarm.eta.TomTomPlaceSuggestion
 import com.example.etaalarm.geofence.GeofenceHelper
 import com.example.etaalarm.ui.theme.ETAAlarmTheme
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 @Composable
@@ -160,6 +170,9 @@ fun ReminderEditScreen(
         onLngTextChange = viewModel::onLngTextChange,
         onModeChange = viewModel::onModeChange,
         onLeadTimeChange = viewModel::onLeadTimeChange,
+        onRepeatDayToggle = viewModel::onRepeatDayToggle,
+        onRepeatOnceChange = viewModel::onRepeatOnceChange,
+        onNoteChange = viewModel::onNoteChange,
         onSoundSelected = viewModel::onSoundSelected,
         onOpenSystemRingtonePicker = {
             val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
@@ -191,16 +204,41 @@ internal fun ReminderEditContent(
     onLngTextChange: (String) -> Unit,
     onModeChange: (Boolean) -> Unit,
     onLeadTimeChange: (Int) -> Unit,
+    onRepeatDayToggle: (Int) -> Unit,
+    onRepeatOnceChange: (Boolean) -> Unit,
+    onNoteChange: (String) -> Unit,
     onSoundSelected: (String, String) -> Unit,
     onOpenSystemRingtonePicker: () -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hasApiKey = tomTomApiKey.isNotBlank()
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var searchQuery by remember { mutableStateOf("") }
     var searchResults by remember { mutableStateOf<List<TomTomPlaceSuggestion>>(emptyList()) }
     var isSearching by remember { mutableStateOf(false) }
+    val destinationLabel by produceState(
+        initialValue = String.format(java.util.Locale.US, "%.5f, %.5f", uiState.parsedLat ?: 12.9716, uiState.parsedLng ?: 77.5946),
+        uiState.parsedLat,
+        uiState.parsedLng,
+    ) {
+        val lat = uiState.parsedLat ?: 12.9716
+        val lng = uiState.parsedLng ?: 77.5946
+        value = withContext(Dispatchers.IO) {
+            try {
+                @Suppress("DEPRECATION")
+                val address = if (Geocoder.isPresent()) Geocoder(context, java.util.Locale.getDefault()).getFromLocation(lat, lng, 1)?.firstOrNull() else null
+                address?.featureName?.takeIf(String::isNotBlank)
+                    ?: address?.subLocality?.takeIf(String::isNotBlank)
+                    ?: address?.locality?.takeIf(String::isNotBlank)
+                    ?: address?.subAdminArea?.takeIf(String::isNotBlank)
+                    ?: String.format(java.util.Locale.US, "%.5f, %.5f", lat, lng)
+            } catch (_: Exception) {
+                String.format(java.util.Locale.US, "%.5f, %.5f", lat, lng)
+            }
+        }
+    }
 
     LaunchedEffect(searchQuery) {
         val query = searchQuery.trim()
@@ -217,13 +255,13 @@ internal fun ReminderEditContent(
 
     Scaffold(
         modifier = modifier,
-        containerColor = Color(0xFFF3F2EC),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
                     Column {
-                        Text(if (isEditing) "UPDATE DESTINATION" else "NEW DESTINATION", style = MaterialTheme.typography.labelSmall, color = Color(0xFF9ED7C7), letterSpacing = 1.8.sp)
-                        Text(if (isEditing) "Edit reminder" else "Add a reminder", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                        Text(if (isEditing) "UPDATE DESTINATION" else "NEW DESTINATION", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary, letterSpacing = 1.8.sp)
+                        Text(if (isEditing) "Edit reminder" else "Add a reminder", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary)
                     }
                 },
                 navigationIcon = {
@@ -232,9 +270,9 @@ internal fun ReminderEditContent(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF173A3B),
-                    navigationIconContentColor = Color.White,
-                    titleContentColor = Color.White,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             )
         },
@@ -267,6 +305,14 @@ internal fun ReminderEditContent(
                 placeholder = { Text("e.g., College Campus, Home, Station") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = uiState.note,
+                onValueChange = onNoteChange,
+                label = { Text("Note (optional)") },
+                placeholder = { Text("e.g., Bring your ID card") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2,
             )
             }
 
@@ -346,6 +392,31 @@ internal fun ReminderEditContent(
                             .fillMaxWidth()
                             .height(240.dp),
                     )
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Column {
+                            Text("ALARM DESTINATION", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, letterSpacing = 1.sp)
+                            Text(
+                                destinationLabel,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                if (uiState.isEtaMode) "Ring ${uiState.leadTimeMinutes} min before arrival" else "Ring on arrival",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
                 Text(
                     text = "Tap anywhere on the TomTom map to drop the destination pin, or search above.",
@@ -440,6 +511,40 @@ internal fun ReminderEditContent(
                     )
                 }
             }
+
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Once", style = MaterialTheme.typography.titleSmall)
+                    Text("Turn off after it rings", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = uiState.repeatOnce, onCheckedChange = onRepeatOnceChange)
+            }
+            Text("Repeat on", style = MaterialTheme.typography.labelLarge)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                listOf("M", "T", "W", "Th", "F", "S", "S").forEachIndexed { index, day ->
+                    val selected = index + 1 in uiState.repeatDays
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                            .border(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
+                            .clickable(enabled = !uiState.repeatOnce) { onRepeatDayToggle(index + 1) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(day, color = if (selected) MaterialTheme.colorScheme.onPrimary else if (uiState.repeatOnce) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+            Text(
+                when {
+                    uiState.repeatOnce -> "Rings once, then turns itself off"
+                    uiState.repeatDays.isEmpty() -> "No specific days · active every day"
+                    else -> "Repeats weekly on selected days"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             }
 
             // --- Sound picker ---
@@ -498,15 +603,15 @@ internal fun ReminderEditContent(
 private fun FormSection(eyebrow: String, title: String, content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFEFA)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(eyebrow, style = MaterialTheme.typography.labelSmall, color = Color(0xFF28736D), letterSpacing = 1.4.sp)
-            Text(title, style = MaterialTheme.typography.titleMedium, color = Color(0xFF173A3B))
+            Text(eyebrow, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, letterSpacing = 1.4.sp)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             content()
         }
     }
@@ -531,6 +636,9 @@ private fun ReminderEditPreview() {
             onLngTextChange = {},
             onModeChange = {},
             onLeadTimeChange = {},
+            onRepeatDayToggle = {},
+            onRepeatOnceChange = {},
+            onNoteChange = {},
             onSoundSelected = { _, _ -> },
             onOpenSystemRingtonePicker = {},
             onSave = {},

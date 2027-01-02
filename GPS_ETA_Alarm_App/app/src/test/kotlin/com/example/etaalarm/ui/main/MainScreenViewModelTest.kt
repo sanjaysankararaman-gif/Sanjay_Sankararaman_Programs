@@ -13,24 +13,25 @@ import org.junit.Test
 class MainScreenViewModelTest {
   @Test
   fun uiState_initiallyLoading() = runTest {
-    val viewModel = MainScreenViewModel(ReminderRepository(FakeMyModelRepository()))
+    val viewModel = MainScreenViewModel(ReminderRepository(FakeReminderDao()))
     assertEquals(MainScreenUiState.Loading, viewModel.uiState.first())
   }
 
   @Test
   fun uiState_onItemSaved_isDisplayed() = runTest {
-    val viewModel = MainScreenViewModel(ReminderRepository(FakeMyModelRepository()))
+    val viewModel = MainScreenViewModel(ReminderRepository(FakeReminderDao()))
     assertEquals(MainScreenUiState.Loading, viewModel.uiState.first())
   }
 }
 
-private class FakeMyModelRepository : ReminderDao {
+private class FakeReminderDao : ReminderDao {
   override fun observeAllReminders(): Flow<List<ReminderEntity>> = flowOf(emptyList())
 
   override suspend fun getEnabledReminders(): List<ReminderEntity> = emptyList()
   override suspend fun getReminderById(id: Long): ReminderEntity? = null
   override suspend fun upsertReminder(reminder: ReminderEntity): Long = reminder.id
   override suspend fun setEnabled(id: Long, enabled: Boolean) = Unit
+  override suspend fun updateEtaSnapshot(id: Long, minutes: Int, updatedAt: Long, isEstimate: Boolean) = Unit
   override suspend fun deleteReminder(reminder: ReminderEntity) = Unit
   override suspend fun deleteById(id: Long) = Unit
 }

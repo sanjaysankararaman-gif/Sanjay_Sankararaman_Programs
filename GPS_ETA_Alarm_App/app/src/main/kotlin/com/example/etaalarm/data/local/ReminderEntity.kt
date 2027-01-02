@@ -31,6 +31,13 @@ data class ReminderEntity(
     val leadTimeMinutes: Int,
     val soundUri: String = "",
     val enabled: Boolean = true,
+    /** Comma-separated ISO weekdays (1=Monday..7=Sunday); empty means every day. */
+    val repeatDays: String = "",
+    val repeatOnce: Boolean = false,
+    val note: String = "",
+    val lastEtaMinutes: Int? = null,
+    val etaUpdatedAtMillis: Long? = null,
+    val lastEtaIsEstimate: Boolean = false,
 ) {
     val isArrivalReminder: Boolean
         get() = leadTimeMinutes == 0

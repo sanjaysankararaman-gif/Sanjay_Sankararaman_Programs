@@ -1,6 +1,13 @@
 *.iml
-.gradle
-/local.properties
+.gradle/
+**/local.properties
+**/secrets.properties
+**/signing.properties
+**/*.jks
+**/*.keystore
+.env
+.env.*
+!.env.example
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
@@ -8,7 +15,8 @@
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
 .DS_Store
-/build
+/build/
+**/build/
 /captures
 .externalNativeBuild
 .cxx

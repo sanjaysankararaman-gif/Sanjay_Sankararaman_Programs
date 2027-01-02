@@ -22,6 +22,7 @@ object AlarmScheduler {
     const val EXTRA_TITLE = "extra_title"
     const val EXTRA_MESSAGE = "extra_message"
     const val EXTRA_SOUND_URI = "extra_sound_uri"
+    const val EXTRA_NOTE = "extra_note"
 
     fun canScheduleExactAlarms(context: Context): Boolean {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -48,6 +49,7 @@ object AlarmScheduler {
         title: String,
         message: String,
         soundUri: String,
+        note: String = "",
     ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
@@ -57,6 +59,7 @@ object AlarmScheduler {
             putExtra(EXTRA_TITLE, title)
             putExtra(EXTRA_MESSAGE, message)
             putExtra(EXTRA_SOUND_URI, soundUri)
+            putExtra(EXTRA_NOTE, note)
         }
 
         val requestCode = reminderId.toInt()

@@ -21,6 +21,8 @@ class ReminderRepository(private val reminderDao: ReminderDao) {
 
     suspend fun setEnabled(id: Long, enabled: Boolean) = reminderDao.setEnabled(id, enabled)
 
+    suspend fun updateEtaSnapshot(id: Long, minutes: Int, updatedAt: Long, isEstimate: Boolean) = reminderDao.updateEtaSnapshot(id, minutes, updatedAt, isEstimate)
+
     suspend fun deleteReminder(reminder: ReminderEntity) = reminderDao.deleteReminder(reminder)
 
     suspend fun deleteById(id: Long) = reminderDao.deleteById(id)

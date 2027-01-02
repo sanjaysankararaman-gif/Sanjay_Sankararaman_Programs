@@ -8,9 +8,10 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.example.etaalarm.ui.edit.ReminderEditScreen
 import com.example.etaalarm.ui.list.ReminderListScreen
+import com.example.etaalarm.ui.SettingsScreen
 
 @Composable
-fun MainNavigation() {
+fun MainNavigation(darkTheme: Boolean, onDarkThemeChange: (Boolean) -> Unit) {
     val backStack = rememberNavBackStack(ReminderListRoute)
     val navigateBack: () -> Unit = {
         // Keep the root destination on the stack; NavDisplay requires a non-empty back stack.
@@ -30,6 +31,7 @@ fun MainNavigation() {
                 ReminderListScreen(
                     onAddClick = { backStack.add(ReminderEditRoute(reminderId = null)) },
                     onEditClick = { id -> backStack.add(ReminderEditRoute(reminderId = id)) },
+                    onSettingsClick = { backStack.add(SettingsRoute) },
                 )
             }
             entry<ReminderEditRoute> { route ->
@@ -37,6 +39,9 @@ fun MainNavigation() {
                     reminderId = route.reminderId,
                     onBack = navigateBack,
                 )
+            }
+            entry<SettingsRoute> {
+                SettingsScreen(darkTheme = darkTheme, onDarkThemeChange = onDarkThemeChange, onBack = navigateBack)
             }
         },
     )

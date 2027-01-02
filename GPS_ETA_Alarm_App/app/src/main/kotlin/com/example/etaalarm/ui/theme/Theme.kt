@@ -27,17 +27,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = primaryDark,
-    primaryContainer = primaryContainerDark,
-    secondary = secondaryDark,
-    tertiary = tertiaryDark
+    primary = androidx.compose.ui.graphics.Color(0xFF9ED7C7),
+    onPrimary = androidx.compose.ui.graphics.Color(0xFF173A3B),
+    primaryContainer = androidx.compose.ui.graphics.Color(0xFF28504D),
+    onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFFD8F3E9),
+    secondary = androidx.compose.ui.graphics.Color(0xFFE6B875),
+    background = androidx.compose.ui.graphics.Color(0xFF101B1B),
+    onBackground = androidx.compose.ui.graphics.Color(0xFFE7F0ED),
+    surface = androidx.compose.ui.graphics.Color(0xFF1B2928),
+    onSurface = androidx.compose.ui.graphics.Color(0xFFE7F0ED),
+    surfaceVariant = androidx.compose.ui.graphics.Color(0xFF344542),
+    onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFB7C9C3),
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = primaryLight,
-    primaryContainer = primaryContainerLight,
-    secondary = secondaryLight,
-    tertiary = tertiaryLight
+    primary = androidx.compose.ui.graphics.Color(0xFF176C68),
+    onPrimary = androidx.compose.ui.graphics.Color.White,
+    primaryContainer = androidx.compose.ui.graphics.Color(0xFFB9E6D6),
+    onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFF173A3B),
+    secondary = androidx.compose.ui.graphics.Color(0xFFB87943),
+    background = androidx.compose.ui.graphics.Color(0xFFF3F2EC),
+    onBackground = androidx.compose.ui.graphics.Color(0xFF172A2B),
+    surface = androidx.compose.ui.graphics.Color(0xFFFFFEFA),
+    onSurface = androidx.compose.ui.graphics.Color(0xFF173A3B),
+    surfaceVariant = androidx.compose.ui.graphics.Color(0xFFE8F2EE),
+    onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFF526461),
 )
 
 @Composable

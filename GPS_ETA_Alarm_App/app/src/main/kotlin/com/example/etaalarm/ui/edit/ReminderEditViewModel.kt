@@ -24,6 +24,9 @@ data class ReminderEditUiState(
     val soundUri: String = "",
     val soundLabel: String = "Default Alarm",
     val enabled: Boolean = true,
+    val repeatDays: Set<Int> = emptySet(),
+    val repeatOnce: Boolean = false,
+    val note: String = "",
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val isSaved: Boolean = false,
@@ -56,6 +59,9 @@ class ReminderEditViewModel(
                             soundUri = existing.soundUri,
                             soundLabel = displayNameForSoundUri(existing.soundUri),
                             enabled = existing.enabled,
+                            repeatDays = existing.repeatDays.split(',').mapNotNull(String::toIntOrNull).toSet(),
+                            repeatOnce = existing.repeatOnce,
+                            note = existing.note,
                             isLoading = false,
                         )
                     }
@@ -100,6 +106,18 @@ class ReminderEditViewModel(
         _uiState.update { it.copy(soundUri = uri, soundLabel = label) }
     }
 
+    fun onRepeatDayToggle(day: Int) {
+        _uiState.update { state ->
+            state.copy(repeatDays = if (day in state.repeatDays) state.repeatDays - day else state.repeatDays + day)
+        }
+    }
+
+    fun onRepeatOnceChange(enabled: Boolean) {
+        _uiState.update { it.copy(repeatOnce = enabled, repeatDays = if (enabled) emptySet() else it.repeatDays) }
+    }
+
+    fun onNoteChange(value: String) { _uiState.update { it.copy(note = value) } }
+
     fun saveReminder() {
         val state = _uiState.value
         val trimmedName = state.name.trim()
@@ -123,6 +141,9 @@ class ReminderEditViewModel(
             leadTimeMinutes = if (state.isEtaMode) state.leadTimeMinutes else 0,
             soundUri = state.soundUri,
             enabled = state.enabled,
+            repeatDays = state.repeatDays.sorted().joinToString(","),
+            repeatOnce = state.repeatOnce,
+            note = state.note.trim(),
         )
 
         viewModelScope.launch {

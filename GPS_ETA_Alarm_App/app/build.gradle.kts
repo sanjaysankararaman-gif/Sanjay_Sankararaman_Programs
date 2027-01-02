@@ -15,6 +15,11 @@ val localProperties = Properties().apply {
   }
 }
 val tomtomApiKey: String = localProperties.getProperty("TOMTOM_API_KEY", "").trim()
+val uploadStoreFile = providers.environmentVariable("ALARM_UPLOAD_STORE_FILE").orNull
+val uploadStorePassword = providers.environmentVariable("ALARM_UPLOAD_STORE_PASSWORD").orNull
+val uploadKeyAlias = providers.environmentVariable("ALARM_UPLOAD_KEY_ALIAS").orNull
+val uploadKeyPassword = providers.environmentVariable("ALARM_UPLOAD_KEY_PASSWORD").orNull
+val hasUploadSigning = listOf(uploadStoreFile, uploadStorePassword, uploadKeyAlias, uploadKeyPassword).all { !it.isNullOrBlank() }
 
 android {
   namespace = "com.example.etaalarm"
@@ -24,7 +29,7 @@ android {
     minSdk = 26
     targetSdk = 37
     versionCode = 1
-    versionName = "1.0"
+    versionName = "1.0.0"
 
     // Expose TomTom API key to Kotlin code (BuildConfig.TOMTOM_API_KEY)
     buildConfigField("String", "TOMTOM_API_KEY", "\"$tomtomApiKey\"")
@@ -33,6 +38,14 @@ android {
   buildTypes {
     release {
       isMinifyEnabled = false
+      if (hasUploadSigning) {
+        signingConfig = signingConfigs.create("playUpload").apply {
+          storeFile = file(requireNotNull(uploadStoreFile))
+          storePassword = requireNotNull(uploadStorePassword)
+          keyAlias = requireNotNull(uploadKeyAlias)
+          keyPassword = requireNotNull(uploadKeyPassword)
+        }
+      }
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
   }

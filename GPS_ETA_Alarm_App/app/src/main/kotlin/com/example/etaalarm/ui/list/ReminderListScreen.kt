@@ -27,10 +27,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
@@ -44,6 +46,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -89,6 +92,7 @@ import java.util.Locale
 fun ReminderListScreen(
     onAddClick: () -> Unit,
     onEditClick: (Long) -> Unit,
+    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -139,30 +143,6 @@ fun ReminderListScreen(
         refreshPermissions()
     }
 
-    val scheduleTestAlarm: () -> Unit = {
-        val sampleSound = (uiState as? MainScreenUiState.Success)
-            ?.reminders
-            ?.firstOrNull()
-            ?.soundUri
-            ?: "bundled:gentle_chime"
-        AlarmScheduler.scheduleExactAlarm(
-            context = context,
-            reminderId = 999L,
-            triggerAtMillis = System.currentTimeMillis() + 5_000L,
-            title = "Test Location Alarm",
-            message = "Alarm engine is working! Try Snooze or Dismiss.",
-            soundUri = sampleSound,
-        )
-        Toast.makeText(context, "Test alarm scheduled in 5 seconds!", Toast.LENGTH_SHORT).show()
-    }
-
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) {
-        refreshPermissions()
-        scheduleTestAlarm()
-    }
-
     val notificationOnlyLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) {
@@ -189,6 +169,7 @@ fun ReminderListScreen(
             }
         },
         onAddClick = onAddClick,
+        onSettingsClick = onSettingsClick,
         onEditClick = onEditClick,
         onToggleEnabled = { reminder ->
             viewModel.toggleEnabled(reminder) { updated ->
@@ -213,15 +194,6 @@ fun ReminderListScreen(
         onCheckEtaNowClick = {
             EtaWorkScheduler.triggerOneTimeCheckNow(context)
             Toast.makeText(context, "Checking ETA reminders now...", Toast.LENGTH_SHORT).show()
-        },
-        onTestAlarmClick = {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                scheduleTestAlarm()
-            }
         },
         modifier = modifier,
     )
@@ -261,11 +233,11 @@ fun ReminderListScreen(
 internal fun ReminderListContent(
     uiState: MainScreenUiState,
     onAddClick: () -> Unit,
+    onSettingsClick: () -> Unit = {},
     onEditClick: (Long) -> Unit,
     onToggleEnabled: (ReminderEntity) -> Unit,
     onDelete: (ReminderEntity) -> Unit,
     onCheckEtaNowClick: () -> Unit = {},
-    onTestAlarmClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     hasFineLocation: Boolean = true,
     hasBackgroundLocation: Boolean = true,
@@ -275,6 +247,7 @@ internal fun ReminderListContent(
     onRequestNotifications: () -> Unit = {},
 ) {
     var pendingDelete by remember { mutableStateOf<ReminderEntity?>(null) }
+    var showEnabledOnly by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier,
@@ -286,6 +259,11 @@ internal fun ReminderListContent(
                         Text("Your places", style = MaterialTheme.typography.titleLarge)
                     }
                 },
+                navigationIcon = {
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(Icons.Default.Settings, contentDescription = "Settings")
+                    }
+                },
                 actions = {
                     IconButton(onClick = onCheckEtaNowClick) {
                         Icon(
@@ -293,17 +271,19 @@ internal fun ReminderListContent(
                             contentDescription = "Check ETA now",
                         )
                     }
-                    IconButton(onClick = onTestAlarmClick) {
+                    IconButton(onClick = { showEnabledOnly = !showEnabledOnly }) {
                         Icon(
-                            imageVector = Icons.Default.NotificationsActive,
-                            contentDescription = "Test alarm in 5 seconds",
+                            imageVector = Icons.Default.FilterList,
+                            contentDescription = if (showEnabledOnly) "Show all reminders" else "Show enabled reminders only",
+                            tint = if (showEnabledOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFFF3F2EC),
-                    titleContentColor = Color(0xFF172A2B),
-                    actionIconContentColor = Color(0xFF176C68),
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.primary,
+                    navigationIconContentColor = MaterialTheme.colorScheme.primary,
                 ),
             )
         },
@@ -319,21 +299,21 @@ internal fun ReminderListContent(
                 .padding(innerPadding),
         ) {
             if (uiState is MainScreenUiState.Success) {
-                val count = (uiState as MainScreenUiState.Success).reminders.count { it.enabled }
+                val count = uiState.reminders.count { it.enabled }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)
-                        .background(Color(0xFF173A3B), shape = MaterialTheme.shapes.extraLarge)
+                        .background(MaterialTheme.colorScheme.primary, shape = MaterialTheme.shapes.extraLarge)
                         .padding(horizontal = 18.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column {
-                        Text("ON THE RADAR", color = Color(0xFF9ED7C7), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.6.sp)
+                        Text("ON THE RADAR", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.6.sp)
                         Spacer(Modifier.height(4.dp))
-                        Text("${uiState.reminders.size} saved places", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                        Text("${uiState.reminders.size} saved places", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleMedium)
                     }
-                    Text("$count ACTIVE", color = Color(0xFF173A3B), style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.background(Color(0xFFB9E6D6), MaterialTheme.shapes.large).padding(horizontal = 10.dp, vertical = 7.dp))
+                    Text("$count ACTIVE", color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large).padding(horizontal = 10.dp, vertical = 7.dp))
                 }
             }
             if (!hasFineLocation || !hasBackgroundLocation || !hasNotifications) {
@@ -369,17 +349,22 @@ internal fun ReminderListContent(
                 }
 
                 is MainScreenUiState.Success -> {
+                    val visibleReminders = if (showEnabledOnly) uiState.reminders.filter { it.enabled } else uiState.reminders
                     if (uiState.reminders.isEmpty()) {
                         EmptyRemindersState(
                             modifier = Modifier.fillMaxSize(),
                         )
+                    } else if (visibleReminders.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("No enabled reminders. Turn on a reminder or show all.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 100.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            items(uiState.reminders, key = { it.id }) { reminder ->
+                            items(visibleReminders, key = { it.id }) { reminder ->
                                 ReminderCard(
                                     reminder = reminder,
                                     onClick = { onEditClick(reminder.id) },
@@ -539,7 +524,7 @@ private fun ReminderCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = if (reminder.enabled) Color(0xFFFFFEFA) else Color(0xFFE9E8E1)),
+        colors = CardDefaults.cardColors(containerColor = if (reminder.enabled) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = if (reminder.enabled) 2.dp else 0.dp),
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
@@ -555,17 +540,30 @@ private fun ReminderCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = placeLabel,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = placeLabel,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (!reminder.isArrivalReminder) {
+                            Spacer(Modifier.width(8.dp))
+                            EtaChip(
+                                minutes = reminder.lastEtaMinutes,
+                                isEstimate = reminder.lastEtaIsEstimate,
+                                updatedAtMillis = reminder.etaUpdatedAtMillis,
+                            )
+                        }
+                    }
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = if (reminder.enabled) "Alarm on" else "Alarm off",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (reminder.enabled) Color(0xFF28736D) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (reminder.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Switch(
                         checked = reminder.enabled,
@@ -632,6 +630,38 @@ private fun ReminderCard(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EtaChip(minutes: Int?, isEstimate: Boolean, updatedAtMillis: Long?) {
+    val ageMinutes = updatedAtMillis?.let { ((System.currentTimeMillis() - it).coerceAtLeast(0) / 60_000L).toInt() }
+    val freshness = when {
+        ageMinutes == null || ageMinutes < 1 -> "now"
+        ageMinutes < 60 -> "${ageMinutes}m ago"
+        else -> "${ageMinutes / 60}h ago"
+    }
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(Icons.Default.DirectionsCar, contentDescription = null, modifier = Modifier.size(14.dp))
+            Text(
+                when {
+                    minutes == null -> "ETA unknown"
+                    minutes <= 1 -> "Arriving"
+                    else -> "${if (isEstimate) "~" else ""}$minutes min"
+                },
+                style = MaterialTheme.typography.labelMedium,
+            )
+            if (minutes != null) Text(freshness, style = MaterialTheme.typography.labelSmall)
         }
     }
 }

@@ -8,7 +8,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.Manifest
 import android.content.pm.PackageManager
-import android.location.Location
+import android.widget.Toast
 import android.util.Log
 import android.view.MotionEvent
 import android.view.View
@@ -17,6 +17,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
@@ -34,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
@@ -53,7 +59,60 @@ fun TomTomMapPicker(
 ) {
     val context = LocalContext.current
     val currentOnLocationPicked = rememberUpdatedState(onLocationPicked)
+    var locationRequestPending by remember { mutableStateOf(false) }
     val mapView = remember(apiKey) { TomTomTileMapView(context, apiKey) { a, b -> currentOnLocationPicked.value(a, b) } }
+    val locationClient = remember(context) { LocationServices.getFusedLocationProviderClient(context) }
+    val requestCurrentLocation = {
+        try {
+            locationClient.lastLocation
+                .addOnSuccessListener { cached ->
+                    if (cached != null && System.currentTimeMillis() - cached.time < 2 * 60_000L) {
+                        mapView.setLocation(cached.latitude, cached.longitude)
+                        currentOnLocationPicked.value(cached.latitude, cached.longitude)
+                        locationRequestPending = false
+                    } else {
+                        val token = CancellationTokenSource()
+                        locationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, token.token)
+                            .addOnSuccessListener { location ->
+                                locationRequestPending = false
+                                if (location != null) {
+                                    mapView.setLocation(location.latitude, location.longitude)
+                                    currentOnLocationPicked.value(location.latitude, location.longitude)
+                                } else Toast.makeText(context, "Could not get your location. Turn on Location and try again.", Toast.LENGTH_LONG).show()
+                            }
+                            .addOnFailureListener {
+                                locationRequestPending = false
+                                Toast.makeText(context, "Could not get your location. Try again outdoors.", Toast.LENGTH_LONG).show()
+                            }
+                    }
+                }
+                .addOnFailureListener {
+                    val token = CancellationTokenSource()
+                    locationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, token.token)
+                        .addOnSuccessListener { location ->
+                            locationRequestPending = false
+                            if (location != null) {
+                                mapView.setLocation(location.latitude, location.longitude)
+                                currentOnLocationPicked.value(location.latitude, location.longitude)
+                            } else Toast.makeText(context, "Could not get your location.", Toast.LENGTH_LONG).show()
+                        }
+                        .addOnFailureListener {
+                            locationRequestPending = false
+                            Toast.makeText(context, "Could not get your location.", Toast.LENGTH_LONG).show()
+                        }
+                }
+        } catch (e: SecurityException) {
+            locationRequestPending = false
+            Toast.makeText(context, "Location permission is needed to move the pin.", Toast.LENGTH_LONG).show()
+        }
+    }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+        if (results[Manifest.permission.ACCESS_FINE_LOCATION] == true || results[Manifest.permission.ACCESS_COARSE_LOCATION] == true) requestCurrentLocation()
+        else {
+            locationRequestPending = false
+            Toast.makeText(context, "Allow location access to move the pin to your phone.", Toast.LENGTH_LONG).show()
+        }
+    }
     LaunchedEffect(lat, lng) { mapView.setLocation(lat, lng) }
     DisposableEffect(mapView) { onDispose { mapView.close() } }
     Box(modifier = modifier) {
@@ -62,18 +121,10 @@ fun TomTomMapPicker(
             FloatingActionButton(onClick = {
                 val permitted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
                     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                if (permitted) {
-                    try {
-                        LocationServices.getFusedLocationProviderClient(context)
-                            .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
-                            .addOnSuccessListener { location ->
-                                if (location != null) {
-                                    mapView.setLocation(location.latitude, location.longitude)
-                                    currentOnLocationPicked.value(location.latitude, location.longitude)
-                                }
-                            }
-                    } catch (e: SecurityException) { Log.w("TomTomMapPicker", "Location permission unavailable", e) }
-                }
+                if (locationRequestPending) return@FloatingActionButton
+                locationRequestPending = true
+                if (permitted) requestCurrentLocation()
+                else locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
             }, modifier = Modifier.padding(bottom = 8.dp)) {
                 Icon(Icons.Default.MyLocation, contentDescription = "Use current phone location")
             }

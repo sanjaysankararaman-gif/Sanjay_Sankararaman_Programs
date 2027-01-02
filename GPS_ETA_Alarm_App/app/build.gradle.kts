@@ -15,6 +15,7 @@ val localProperties = Properties().apply {
   }
 }
 val tomtomApiKey: String = localProperties.getProperty("TOMTOM_API_KEY", "").trim()
+val mapboxAccessToken: String = localProperties.getProperty("MAPBOX_ACCESS_TOKEN", "").trim()
 val uploadStoreFile = providers.environmentVariable("ALARM_UPLOAD_STORE_FILE").orNull
 val uploadStorePassword = providers.environmentVariable("ALARM_UPLOAD_STORE_PASSWORD").orNull
 val uploadKeyAlias = providers.environmentVariable("ALARM_UPLOAD_KEY_ALIAS").orNull
@@ -31,8 +32,9 @@ android {
     versionCode = 1
     versionName = "1.0.0"
 
-    // Expose TomTom API key to Kotlin code (BuildConfig.TOMTOM_API_KEY)
+    // TomTom powers the map and routing; Mapbox is used for place search.
     buildConfigField("String", "TOMTOM_API_KEY", "\"$tomtomApiKey\"")
+    buildConfigField("String", "MAPBOX_ACCESS_TOKEN", "\"$mapboxAccessToken\"")
   }
 
   buildTypes {

@@ -63,6 +63,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,14 +83,16 @@ import com.example.etaalarm.BuildConfig
 import com.example.etaalarm.EtaAlarmApp
 import com.example.etaalarm.alarm.AlarmScheduler
 import com.example.etaalarm.eta.EtaWorkScheduler
+import com.example.etaalarm.eta.MapboxSearchClient
+import com.example.etaalarm.eta.DestinationSuggestion
 import com.example.etaalarm.eta.TomTomApiClient
-import com.example.etaalarm.eta.TomTomPlaceSuggestion
 import com.example.etaalarm.data.local.ReminderEntity
 import com.example.etaalarm.geofence.GeofenceHelper
 import com.example.etaalarm.ui.theme.ETAAlarmTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -170,7 +173,8 @@ fun ReminderEditScreen(
         isEditing = reminderId != null,
         uiState = uiState,
         savedReminders = savedReminders,
-        tomTomApiKey = BuildConfig.TOMTOM_API_KEY,
+        mapboxAccessToken = BuildConfig.MAPBOX_ACCESS_TOKEN,
+        tomtomApiKey = BuildConfig.TOMTOM_API_KEY,
         onBack = onBack,
         onNameChange = viewModel::onNameChange,
         onLocationPicked = viewModel::onLocationPicked,
@@ -205,7 +209,8 @@ internal fun ReminderEditContent(
     isEditing: Boolean,
     uiState: ReminderEditUiState,
     savedReminders: List<ReminderEntity> = emptyList(),
-    tomTomApiKey: String,
+    mapboxAccessToken: String,
+    tomtomApiKey: String,
     onBack: () -> Unit,
     onNameChange: (String) -> Unit,
     onLocationPicked: (Double, Double) -> Unit,
@@ -221,13 +226,16 @@ internal fun ReminderEditContent(
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val hasApiKey = tomTomApiKey.isNotBlank()
+    val hasMapboxToken = mapboxAccessToken.isNotBlank()
+    val hasTomTomKey = tomtomApiKey.isNotBlank()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var searchQuery by remember { mutableStateOf("") }
     var selectedPlaceQuery by remember { mutableStateOf("") }
     var searchCompletedQuery by remember { mutableStateOf("") }
     var searchRetry by remember { mutableStateOf(0) }
-    var searchResults by remember { mutableStateOf<List<TomTomPlaceSuggestion>>(emptyList()) }
+    var mapboxSessionToken by remember { mutableStateOf(java.util.UUID.randomUUID().toString()) }
+    var searchResults by remember { mutableStateOf<List<DestinationSuggestion>>(emptyList()) }
     var isSearching by remember { mutableStateOf(false) }
     var mapHeightDp by remember { mutableStateOf(240f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -273,7 +281,7 @@ internal fun ReminderEditContent(
                             Location.distanceBetween(uiState.parsedLat!!, uiState.parsedLng!!, reminder.lat, reminder.lng, result)
                             result[0].toDouble()
                         } else null
-                        TomTomPlaceSuggestion(
+                        DestinationSuggestion(
                             title = reminder.name,
                             subtitle = "Saved destination",
                             lat = reminder.lat,
@@ -283,38 +291,22 @@ internal fun ReminderEditContent(
                         )
                     }
                     .toList()
-                val plusCodeResult = TomTomApiClient.plusCodeSuggestion(
+                val plusCodeResult = MapboxSearchClient.plusCodeSuggestion(
                     query = query,
                     nearLat = uiState.parsedLat,
                     nearLng = uiState.parsedLng,
                 )
-                val remoteResults = coroutineScope {
-                    val predictive = async {
-                        TomTomApiClient.searchPlaces(
-                            query = query,
-                            nearLat = uiState.parsedLat,
-                            nearLng = uiState.parsedLng,
-                            typeahead = true,
-                            limit = 10,
-                        )
+                val (searchBoxResults, geocodeResults) = coroutineScope {
+                    val searchBox = async {
+                        MapboxSearchClient.suggest(query, mapboxSessionToken, uiState.parsedLat, uiState.parsedLng)
                     }
-                    val complete = async {
-                        TomTomApiClient.searchPlaces(
-                            query = query,
-                            nearLat = uiState.parsedLat,
-                            nearLng = uiState.parsedLng,
-                            typeahead = false,
-                            idxSet = "POI,Geo,Addr",
-                            limit = 10,
-                        )
+                    val geocode = async {
+                        MapboxSearchClient.geocode(query, uiState.parsedLat, uiState.parsedLng)
                     }
-                    (complete.await() + predictive.await())
-                        .sortedByDescending(TomTomPlaceSuggestion::score)
-                        .distinctBy { "${it.title.lowercase()}|${it.subtitle.lowercase()}" }
-                        .take(8)
+                    searchBox.await() to geocode.await()
                 }
-                val combined = (localResults + listOfNotNull(plusCodeResult) + remoteResults)
-                    .distinctBy { "${it.title.lowercase()}|${"%.4f".format(java.util.Locale.US, it.lat)}|${"%.4f".format(java.util.Locale.US, it.lng)}" }
+                val combined = (localResults + listOfNotNull(plusCodeResult) + searchBoxResults + geocodeResults)
+                    .distinctBy { "${it.title.lowercase()}|${it.subtitle.lowercase()}|${it.lat?.let { lat -> "%.4f".format(java.util.Locale.US, lat) }}|${it.lng?.let { lng -> "%.4f".format(java.util.Locale.US, lng) }}" }
                     .take(8)
                 if (searchQuery.trim() == query) {
                     searchResults = combined
@@ -389,10 +381,10 @@ internal fun ReminderEditContent(
             )
             }
 
-            // --- Destination picker (TomTom Search + Interactive Map) ---
+            // --- Destination picker (Mapbox search + TomTom interactive map) ---
             FormSection(eyebrow = "02  /  DESTINATION", title = "Where should we watch?") {
 
-            if (hasApiKey) {
+            if (hasMapboxToken) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -429,13 +421,47 @@ internal fun ReminderEditContent(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
-                                            onLocationPicked(place.lat, place.lng)
-                                            if (uiState.name.isBlank()) {
-                                                onNameChange(place.title)
+                                            scope.launch {
+                                                isSearching = true
+                                                val mapboxSession = mapboxSessionToken
+                                                val selectedSuggestion = if (place.mapboxId != null) {
+                                                    MapboxSearchClient.retrieve(place.mapboxId, mapboxSession)
+                                                } else place
+                                                mapboxSessionToken = java.util.UUID.randomUUID().toString()
+                                                val resolved = if (place.isSaved || place.isPlusCode) {
+                                                    place
+                                                } else {
+                                                    selectedSuggestion?.let { suggestion ->
+                                                        val tomTomPlace = TomTomApiClient.resolvePlace(
+                                                            query = listOf(suggestion.title, suggestion.subtitle)
+                                                                .filter(String::isNotBlank)
+                                                                .distinct()
+                                                                .joinToString(", "),
+                                                            nearLat = suggestion.lat ?: uiState.parsedLat,
+                                                            nearLng = suggestion.lng ?: uiState.parsedLng,
+                                                        )
+                                                        tomTomPlace?.let {
+                                                            DestinationSuggestion(
+                                                                title = it.name,
+                                                                subtitle = it.address,
+                                                                lat = it.lat,
+                                                                lng = it.lng,
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                                isSearching = false
+                                                if (resolved == null || resolved.lat == null || resolved.lng == null) {
+                                                    Toast.makeText(context, "TomTom could not resolve this place. Try another suggestion or tap the map.", Toast.LENGTH_LONG).show()
+                                                    return@launch
+                                                }
+                                                onLocationPicked(resolved.lat, resolved.lng)
+                                                if (uiState.name.isBlank()) onNameChange(resolved.title)
+                                                searchResults = emptyList()
+                                                selectedPlaceQuery = place.title
+                                                searchQuery = place.title
+                                                searchCompletedQuery = ""
                                             }
-                                            searchResults = emptyList()
-                                            selectedPlaceQuery = place.title
-                                            searchQuery = place.title
                                         }
                                         .padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -473,7 +499,7 @@ internal fun ReminderEditContent(
                 if (searchQuery.trim().length >= 2 && !isSearching && searchCompletedQuery == searchQuery.trim() && searchResults.isEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "No suggestions found. Check your connection and TomTom Search API access, or try a fuller place name.",
+                        text = "No suggestions found. Check your connection and Mapbox token, or try a fuller place name.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -500,10 +526,18 @@ internal fun ReminderEditContent(
                         }
                     }
                 }
+            } else {
+                Text(
+                    text = "Add MAPBOX_ACCESS_TOKEN=your_public_token to local.properties to enable place suggestions.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
+            if (hasTomTomKey) {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     TomTomMapPicker(
-                        apiKey = tomTomApiKey,
+                        apiKey = tomtomApiKey,
                         lat = uiState.parsedLat ?: 12.9716,
                         lng = uiState.parsedLng ?: 77.5946,
                         onLocationPicked = onLocationPicked,
@@ -586,7 +620,7 @@ internal fun ReminderEditContent(
                             )
                         }
                         Text(
-                            text = "Paste TOMTOM_API_KEY=your_key into local.properties and rebuild to enable the interactive TomTom map, place search, and live traffic-aware ETA.",
+                            text = "Add TOMTOM_API_KEY=your_tomtom_key to local.properties and rebuild to enable TomTom map tiles. Mapbox provides place suggestions.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
@@ -767,7 +801,8 @@ private fun ReminderEditPreview() {
                 isEtaMode = true,
                 leadTimeMinutes = 20,
             ),
-            tomTomApiKey = "",
+            mapboxAccessToken = "",
+            tomtomApiKey = "",
             onBack = {},
             onNameChange = {},
             onLocationPicked = { _, _ -> },

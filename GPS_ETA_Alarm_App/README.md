@@ -5,7 +5,7 @@ Alarm on Arrive is an Android app for reminders tied to a destination. Set a pla
 ## Features
 
 - Create, edit, enable, disable, and delete destination reminders.
-- Search for places and choose a destination by moving the map pin. The map and place search use TomTom.
+- Search for places with Mapbox and choose a destination on the TomTom map. TomTom also provides traffic-aware ETA routing.
 - Set an arrival radius or request an alert a chosen number of minutes before arrival.
 - Repeat a reminder on selected days, or set it to run once.
 - Add an optional note to an alarm.
@@ -18,20 +18,24 @@ Alarm on Arrive is an Android app for reminders tied to a destination. Set a pla
 
 - Android Studio with a JDK 17 toolchain.
 - Android SDK platform 37.
-- A TomTom API key with the required Search, Map Display, and Routing products enabled.
+- A Mapbox public access token for place search.
+- A TomTom API key with Map Display, Search, and Routing enabled.
 
 ## Set up
 
 1. Clone the repository and open it in Android Studio.
-2. Create a `local.properties` file in the project root (this file is ignored by Git) and add your TomTom key:
+2. Create a `local.properties` file in the project root (this file is ignored by Git) and add your provider tokens:
 
    ```properties
-   TOMTOM_API_KEY=your_tomtom_api_key
+   MAPBOX_ACCESS_TOKEN=your_mapbox_public_token
+   TOMTOM_API_KEY=your_tomtom_routing_key
    ```
 
 3. Sync Gradle, select the `app` run configuration, and run it on a device or emulator. Location and notification permissions are needed for the corresponding reminder features.
 
-The app reads the key in `app/build.gradle.kts` and includes it in the installed app. A mobile app cannot keep a client API key secret; restrict the key to only the TomTom products and usage the app needs, set usage limits where available, and monitor it. Never commit a real key, paste one into source code, or include one in an issue or screenshot. If a key has been exposed, rotate it in TomTom's developer portal.
+The app reads both tokens from `local.properties` and includes them in the installed app. Mobile app tokens can be extracted, so use a public Mapbox token with only search access and monitor usage. Restrict the TomTom key to Map Display, Search, and Routing. Never commit real tokens or paste them into source code, issues, or screenshots. Rotate any exposed token in its provider dashboard.
+
+Mapbox Search Box suggestions use a session token; address autocomplete is also requested as a fallback. When a user selects a suggestion, TomTom Search resolves the saved coordinates so the reminder and map use TomTom location data. Search Box coverage is limited by Mapbox's supported regions.
 
 ## Build
 
@@ -56,11 +60,12 @@ The release build is unsigned unless all four values are set. Keep the keystore 
 - Room for local reminder storage
 - WorkManager and AlarmManager for ETA and alarm scheduling
 - Google Play services location and geofencing
-- TomTom Search, Map Display tiles, and Routing APIs
+- Mapbox Search Box and Geocoding APIs for place suggestions
+- TomTom Map Display and Routing APIs for map tiles and traffic-aware ETA checks
 
 ## Privacy
 
-Reminders are stored locally on the device. Place search and routing requests send the query or route coordinates to TomTom. Location access supports current-location map setup and arrival geofences. Review the privacy policy draft and replace its placeholders with the publisher's actual contact and data-handling details before distribution.
+Reminders are stored locally on the device. Place search uses Mapbox; map tiles and route-time requests use TomTom. Location access supports current-location map setup and arrival geofences. Review the privacy policy draft and replace its placeholders with the publisher's actual contact and data-handling details before distribution.
 
 ## License
 

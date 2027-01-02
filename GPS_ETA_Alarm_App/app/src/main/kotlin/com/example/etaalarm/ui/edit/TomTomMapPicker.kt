@@ -118,6 +118,18 @@ fun TomTomMapPicker(
     DisposableEffect(mapView) { onDispose { mapView.close() } }
     Box(modifier = modifier) {
         AndroidView(modifier = Modifier.matchParentSize(), factory = { mapView }, update = {})
+        androidx.compose.material3.Surface(
+            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
+            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.88f),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
+        ) {
+            androidx.compose.material3.Text(
+                text = "© TomTom",
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                color = androidx.compose.ui.graphics.Color.DarkGray,
+            )
+        }
         Column(modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
             FloatingActionButton(onClick = {
                 val permitted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||

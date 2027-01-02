@@ -1,7 +1,6 @@
 package com.example.etaalarm.eta
 
 import android.util.Log
-import com.google.openlocationcode.OpenLocationCode
 import com.example.etaalarm.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -12,22 +11,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-data class TomTomPlaceSuggestion(
-    val title: String,
-    val subtitle: String,
-    val lat: Double,
-    val lng: Double,
-    val distanceMeters: Double? = null,
-    val isSaved: Boolean = false,
-    val isPlusCode: Boolean = false,
-    val score: Double = 0.0,
-    val resultType: String = "",
-)
-
 /**
  * Lightweight client for TomTom APIs:
- * 1. Routing API v1 (Calculate Route) for live, traffic-aware ETA
- * 2. Search API v2 (Fuzzy Search) for picking destinations by name
+ * Routing API v1 (Calculate Route) for live, traffic-aware ETA
  *
  * Uses built-in HttpURLConnection + org.json (like Python's requests + json).
  */
@@ -35,26 +21,44 @@ object TomTomApiClient {
 
     private const val TAG = "TomTomApiClient"
 
-    /** Resolves full Plus Codes offline and short codes relative to the chosen map location. */
-    fun plusCodeSuggestion(query: String, nearLat: Double?, nearLng: Double?): TomTomPlaceSuggestion? {
-        val codeText = query.trim().uppercase(java.util.Locale.ROOT)
-        if (!codeText.contains('+') || !OpenLocationCode.isValidCode(codeText)) return null
-        return try {
-            val inputCode = OpenLocationCode(codeText)
-            val fullCode = when {
-                inputCode.isFull -> inputCode
-                nearLat != null && nearLng != null && nearLat.isFinite() && nearLng.isFinite() -> inputCode.recover(nearLat, nearLng)
-                else -> return null
-            }
-            val center = fullCode.decode()
-            TomTomPlaceSuggestion(
-                title = codeText,
-                subtitle = "Plus Code location",
-                lat = center.centerLatitude,
-                lng = center.centerLongitude,
-                isPlusCode = true,
-            )
-        } catch (_: IllegalArgumentException) {
+    data class Place(
+        val name: String,
+        val address: String,
+        val lat: Double,
+        val lng: Double,
+    )
+
+    /** Resolve a selected Mapbox suggestion through TomTom so the saved coordinates
+     * come from the same provider as the map and do not depend on permanent Mapbox geocoding. */
+    suspend fun resolvePlace(
+        query: String,
+        nearLat: Double?,
+        nearLng: Double?,
+    ): Place? = withContext(Dispatchers.IO) {
+        val apiKey = BuildConfig.TOMTOM_API_KEY
+        val cleanedQuery = query.trim().take(256)
+        if (apiKey.isBlank() || cleanedQuery.length < 2) return@withContext null
+
+        val proximity = if (nearLat != null && nearLng != null && nearLat.isFinite() && nearLng.isFinite()) {
+            "&lat=$nearLat&lon=$nearLng"
+        } else ""
+        val encodedQuery = URLEncoder.encode(cleanedQuery, "UTF-8").replace("+", "%20")
+        val url = "https://api.tomtom.com/search/2/search/$encodedQuery.json" +
+            "?key=${URLEncoder.encode(apiKey, "UTF-8")}&typeahead=false&limit=5&countrySet=IN$proximity"
+        val body = httpGet(url) ?: return@withContext null
+        try {
+            val results = JSONObject(body).optJSONArray("results") ?: return@withContext null
+            if (results.length() == 0) return@withContext null
+            val result = results.getJSONObject(0)
+            val position = result.optJSONObject("position") ?: return@withContext null
+            val lat = position.optDouble("lat", Double.NaN)
+            val lng = position.optDouble("lon", Double.NaN)
+            if (!lat.isFinite() || !lng.isFinite()) return@withContext null
+            val poiName = result.optJSONObject("poi")?.optString("name").orEmpty()
+            val address = result.optJSONObject("address")?.optString("freeformAddress").orEmpty()
+            Place(poiName.ifBlank { address.ifBlank { cleanedQuery } }, address, lat, lng)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to parse TomTom search JSON: ${e.message}", e)
             null
         }
     }
@@ -103,62 +107,6 @@ object TomTomApiClient {
             null
         }
     }
-
-    /**
-     * Searches places by name or address using TomTom Fuzzy Search API v2.
-     */
-    suspend fun searchPlaces(
-        query: String,
-        limit: Int = 8,
-        nearLat: Double? = null,
-        nearLng: Double? = null,
-        typeahead: Boolean = true,
-        idxSet: String? = null,
-    ): List<TomTomPlaceSuggestion> =
-        withContext(Dispatchers.IO) {
-            val apiKey = BuildConfig.TOMTOM_API_KEY
-            val trimmed = query.trim()
-            if (apiKey.isBlank() || trimmed.length < 2) return@withContext emptyList()
-
-            val encodedQuery = URLEncoder.encode(trimmed, "UTF-8")
-            val nearbyBias = if (nearLat != null && nearLng != null && nearLat.isFinite() && nearLng.isFinite()) {
-                "&geobias=point:$nearLat,$nearLng"
-            } else ""
-            val indexFilter = idxSet?.takeIf(String::isNotBlank)?.let {
-                "&idxSet=${URLEncoder.encode(it, "UTF-8")}"
-            }.orEmpty()
-            val urlString =
-                "https://api.tomtom.com/search/2/search/$encodedQuery.json" +
-                    "?key=${URLEncoder.encode(apiKey, "UTF-8")}" +
-                    "&limit=$limit&typeahead=$typeahead&countrySet=IN&language=en-GB$nearbyBias$indexFilter"
-
-            val body = httpGet(urlString) ?: return@withContext emptyList()
-            try {
-                val results = JSONObject(body).optJSONArray("results") ?: return@withContext emptyList()
-                buildList {
-                    for (i in 0 until results.length()) {
-                        val item = results.getJSONObject(i)
-                        val position = item.optJSONObject("position") ?: continue
-                        val lat = position.optDouble("lat", Double.NaN)
-                        val lng = position.optDouble("lon", Double.NaN)
-                        if (lat.isNaN() || lng.isNaN()) continue
-
-                        val poiName = item.optJSONObject("poi")?.optString("name").orEmpty()
-                        val freeform = item.optJSONObject("address")?.optString("freeformAddress").orEmpty()
-                        val title = poiName.ifBlank { freeform.ifBlank { "Selected Place" } }
-                        val subtitle = if (poiName.isNotBlank()) freeform else ""
-                        val distance = item.optDouble("dist", Double.NaN).takeIf { it.isFinite() }
-                        val score = item.optDouble("score", 0.0)
-                        val resultType = item.optString("type")
-                        if (BuildConfig.DEBUG) Log.d(TAG, "Search result: $resultType | $title | score $score")
-                        add(TomTomPlaceSuggestion(title, subtitle, lat, lng, distanceMeters = distance, score = score, resultType = resultType))
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to parse TomTom search JSON: ${e.message}", e)
-                emptyList()
-            }
-        }
 
     private fun httpGet(urlString: String): String? {
         var connection: HttpURLConnection? = null

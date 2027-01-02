@@ -6,7 +6,7 @@
 
 Alarm on Arrive saves reminder names, destination coordinates, optional notes, repeat-day settings, alarm sounds, and preferences on the device. The app uses device location to support the current-location map button, ETA checks, and arrival geofences.
 
-When place search is used, the search text is sent to TomTom to return matching places. For traffic-aware ETA checks, the device's current coordinates and the reminder's destination coordinates are sent to TomTom Routing. Map tiles are requested from TomTom Map Display. The app also uses Google Play Services location and geofencing features. These providers process requests under their own privacy terms.
+When place search is used, the search text and an approximate map location are sent to Mapbox Search Box and Geocoding. When a suggestion is selected, the place text is sent to TomTom Search to resolve coordinates for the reminder. Map tiles and traffic-aware ETA routes are also requested from TomTom. The app also uses Google Play Services location and geofencing features. These providers process requests under their own privacy terms.
 
 The app does not operate an account service or its own remote storage for reminder data. The publisher does not receive reminder notes or location history through an app backend. Review this statement against the final build and any analytics, crash reporting, or SDK changes before publication.
 

@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  */
 @Database(
     entities = [ReminderEntity::class],
-    version = 5,
+    version = 7,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -45,6 +45,17 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE reminders ADD COLUMN lastEtaIsEstimate INTEGER NOT NULL DEFAULT 0")
             }
         }
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE reminders ADD COLUMN travelMode TEXT NOT NULL DEFAULT 'auto'")
+                db.execSQL("ALTER TABLE reminders ADD COLUMN lastTravelSpeedKmh REAL")
+            }
+        }
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE reminders ADD COLUMN locationName TEXT NOT NULL DEFAULT ''")
+            }
+        }
 
         @Volatile
         private var instance: AppDatabase? = null
@@ -60,6 +71,8 @@ abstract class AppDatabase : RoomDatabase() {
                     .addMigrations(MIGRATION_2_3)
                     .addMigrations(MIGRATION_3_4)
                     .addMigrations(MIGRATION_4_5)
+                    .addMigrations(MIGRATION_5_6)
+                    .addMigrations(MIGRATION_6_7)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instance = it }

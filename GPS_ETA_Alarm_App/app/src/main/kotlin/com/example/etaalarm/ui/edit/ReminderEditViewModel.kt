@@ -27,6 +27,8 @@ data class ReminderEditUiState(
     val repeatDays: Set<Int> = emptySet(),
     val repeatOnce: Boolean = false,
     val note: String = "",
+    val locationName: String = "",
+    val travelMode: String = "auto",
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val isSaved: Boolean = false,
@@ -62,6 +64,8 @@ class ReminderEditViewModel(
                             repeatDays = existing.repeatDays.split(',').mapNotNull(String::toIntOrNull).toSet(),
                             repeatOnce = existing.repeatOnce,
                             note = existing.note,
+                            locationName = existing.locationName,
+                            travelMode = existing.travelMode,
                             isLoading = false,
                         )
                     }
@@ -81,17 +85,22 @@ class ReminderEditViewModel(
             it.copy(
                 latText = String.format(java.util.Locale.US, "%.5f", lat),
                 lngText = String.format(java.util.Locale.US, "%.5f", lng),
+                locationName = "",
                 errorMessage = null,
             )
         }
     }
 
     fun onLatTextChange(value: String) {
-        _uiState.update { it.copy(latText = value, errorMessage = null) }
+        _uiState.update { it.copy(latText = value, locationName = "", errorMessage = null) }
     }
 
     fun onLngTextChange(value: String) {
-        _uiState.update { it.copy(lngText = value, errorMessage = null) }
+        _uiState.update { it.copy(lngText = value, locationName = "", errorMessage = null) }
+    }
+
+    fun onLocationNameChange(value: String) {
+        _uiState.update { it.copy(locationName = value.trim()) }
     }
 
     fun onModeChange(isEtaMode: Boolean) {
@@ -117,6 +126,12 @@ class ReminderEditViewModel(
     }
 
     fun onNoteChange(value: String) { _uiState.update { it.copy(note = value) } }
+
+    fun onTravelModeChange(value: String) {
+        if (value in setOf("auto", "car", "bicycle", "pedestrian")) {
+            _uiState.update { it.copy(travelMode = value) }
+        }
+    }
 
     fun saveReminder() {
         val state = _uiState.value
@@ -144,6 +159,8 @@ class ReminderEditViewModel(
             repeatDays = state.repeatDays.sorted().joinToString(","),
             repeatOnce = state.repeatOnce,
             note = state.note.trim(),
+            travelMode = state.travelMode,
+            locationName = state.locationName,
         )
 
         viewModelScope.launch {

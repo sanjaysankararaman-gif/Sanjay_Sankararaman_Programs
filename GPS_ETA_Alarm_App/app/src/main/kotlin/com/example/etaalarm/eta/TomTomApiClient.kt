@@ -64,7 +64,7 @@ object TomTomApiClient {
     }
 
     /**
-     * Fetches the live, traffic-aware driving ETA in minutes using TomTom Calculate Route API.
+     * Fetches a live traffic-aware ETA using TomTom Calculate Route API.
      * Returns null if TOMTOM_API_KEY is empty or the request fails.
      */
     suspend fun fetchTrafficAwareEtaMinutes(
@@ -72,6 +72,7 @@ object TomTomApiClient {
         originLng: Double,
         destLat: Double,
         destLng: Double,
+        travelMode: String,
     ): Int? = withContext(Dispatchers.IO) {
         val apiKey = BuildConfig.TOMTOM_API_KEY
         if (apiKey.isBlank()) {
@@ -83,7 +84,7 @@ object TomTomApiClient {
             "https://api.tomtom.com/routing/1/calculateRoute/" +
                 "$originLat,$originLng:$destLat,$destLng/json" +
                 "?key=${URLEncoder.encode(apiKey, "UTF-8")}" +
-                "&traffic=true&travelMode=car&departAt=now"
+                "&traffic=true&travelMode=$travelMode&routeType=fastest&maxAlternatives=2&departAt=now"
 
         val body = httpGet(urlString) ?: return@withContext null
         try {
@@ -91,7 +92,11 @@ object TomTomApiClient {
             val routes = json.optJSONArray("routes") ?: return@withContext null
             if (routes.length() == 0) return@withContext null
 
-            val summary = routes.getJSONObject(0).getJSONObject("summary")
+            val bestSummary = (0 until routes.length())
+                .mapNotNull { index -> routes.optJSONObject(index)?.optJSONObject("summary") }
+                .minByOrNull { it.optLong("travelTimeInSeconds", Long.MAX_VALUE) }
+                ?: return@withContext null
+            val summary = bestSummary
             val travelTimeSeconds = summary.optLong("travelTimeInSeconds", -1L)
             if (travelTimeSeconds < 0) return@withContext null
 

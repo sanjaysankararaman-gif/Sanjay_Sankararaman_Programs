@@ -38,6 +38,10 @@ data class ReminderEntity(
     val lastEtaMinutes: Int? = null,
     val etaUpdatedAtMillis: Long? = null,
     val lastEtaIsEstimate: Boolean = false,
+    /** auto, car, bicycle, or pedestrian. */
+    val travelMode: String = "auto",
+    val lastTravelSpeedKmh: Double? = null,
+    val locationName: String = "",
 ) {
     val isArrivalReminder: Boolean
         get() = leadTimeMinutes == 0

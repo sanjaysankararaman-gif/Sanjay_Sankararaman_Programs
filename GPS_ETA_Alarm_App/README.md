@@ -7,6 +7,7 @@ Alarm on Arrive is an Android app for reminders tied to a destination. Set a pla
 - Create, edit, enable, disable, and delete destination reminders.
 - Search for places with Mapbox and choose a destination on the TomTom map. TomTom also provides traffic-aware ETA routing.
 - Set an arrival radius or request an alert a chosen number of minutes before arrival.
+- Choose an automatic, driving, cycling, or walking route mode for ETA reminders. Automatic mode uses current GPS speed, and route checks refresh from the latest location with TomTom's live traffic-aware routing.
 - Repeat a reminder on selected days, or set it to run once.
 - Add an optional note to an alarm.
 - Snooze or dismiss a ringing alarm. Dismissing a one-time reminder disables it.

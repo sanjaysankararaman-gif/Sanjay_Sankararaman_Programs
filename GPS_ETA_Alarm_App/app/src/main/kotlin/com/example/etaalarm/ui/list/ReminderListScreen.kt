@@ -28,6 +28,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.automirrored.filled.DirectionsBike
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.FilterList
@@ -499,7 +501,17 @@ private fun ReminderCard(
     onDeleteClick: () -> Unit,
 ) {
     val context = LocalContext.current
-    val placeLabel by produceState(initialValue = "Resolving place…", reminder.id, reminder.lat, reminder.lng) {
+    val placeLabel by produceState(
+        initialValue = reminder.locationName.ifBlank { "Resolving place…" },
+        reminder.id,
+        reminder.lat,
+        reminder.lng,
+        reminder.locationName,
+    ) {
+        if (reminder.locationName.isNotBlank()) {
+            value = reminder.locationName
+            return@produceState
+        }
         value = withContext(Dispatchers.IO) {
             try {
                 if (!Geocoder.isPresent()) return@withContext "Saved destination"
@@ -555,6 +567,8 @@ private fun ReminderCard(
                                 minutes = reminder.lastEtaMinutes,
                                 isEstimate = reminder.lastEtaIsEstimate,
                                 updatedAtMillis = reminder.etaUpdatedAtMillis,
+                                speedKmh = reminder.lastTravelSpeedKmh,
+                                travelMode = reminder.travelMode,
                             )
                         }
                     }
@@ -635,7 +649,7 @@ private fun ReminderCard(
 }
 
 @Composable
-private fun EtaChip(minutes: Int?, isEstimate: Boolean, updatedAtMillis: Long?) {
+private fun EtaChip(minutes: Int?, isEstimate: Boolean, updatedAtMillis: Long?, speedKmh: Double?, travelMode: String) {
     val ageMinutes = updatedAtMillis?.let { ((System.currentTimeMillis() - it).coerceAtLeast(0) / 60_000L).toInt() }
     val freshness = when {
         ageMinutes == null || ageMinutes < 1 -> "now"
@@ -652,7 +666,20 @@ private fun EtaChip(minutes: Int?, isEstimate: Boolean, updatedAtMillis: Long?) 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(Icons.Default.DirectionsCar, contentDescription = null, modifier = Modifier.size(14.dp))
+            val shownMode = if (travelMode != "auto") travelMode else when {
+                speedKmh == null || speedKmh >= 25.0 -> "car"
+                speedKmh >= 7.0 -> "bicycle"
+                else -> "pedestrian"
+            }
+            Icon(
+                imageVector = when (shownMode) {
+                    "bicycle" -> Icons.AutoMirrored.Filled.DirectionsBike
+                    "pedestrian" -> Icons.AutoMirrored.Filled.DirectionsWalk
+                    else -> Icons.Default.DirectionsCar
+                },
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+            )
             Text(
                 when {
                     minutes == null -> "ETA unknown"
@@ -662,6 +689,9 @@ private fun EtaChip(minutes: Int?, isEstimate: Boolean, updatedAtMillis: Long?) 
                 style = MaterialTheme.typography.labelMedium,
             )
             if (minutes != null) Text(freshness, style = MaterialTheme.typography.labelSmall)
+            speedKmh?.let { speed ->
+                Text("· ${speed.toInt()} km/h", style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }

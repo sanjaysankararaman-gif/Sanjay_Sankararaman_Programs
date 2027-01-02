@@ -20,13 +20,11 @@ import kotlin.math.roundToInt
 /**
  * Background worker that checks enabled ETA reminders (leadTimeMinutes > 0).
  *
- * Battery & API-cost optimizations:
- * 1. Reuses last known location first before requesting a fresh fix.
- * 2. Skips calling TomTom Routing API if straight-line distance is still far away
- *    (too far even at ~90 km/h highway speed).
- * 3. Once ETA is within leadTimeMinutes + 20 min, hands off to an exact alarm
+ * Route refreshes use a fresh high-accuracy location, current GPS speed, and the
+ * selected travel mode. Once ETA is within leadTimeMinutes + 20 min, the worker
+ * hands off to an exact alarm
  *    (AlarmManager.setAlarmClock) instead of continuing to poll!
- * 4. If TOMTOM_API_KEY is blank, falls back to a rough 30 km/h estimate so you can
+ * If TOMTOM_API_KEY is blank, falls back to a speed-based estimate so you can
  *    still test the WorkManager -> AlarmManager handoff before adding a TomTom key.
  */
 class EtaCheckWorker(
@@ -68,12 +66,17 @@ class EtaCheckWorker(
         Log.i(
             TAG,
             "Checking ${etaReminders.size} ETA reminder(s) from " +
-                "(${currentLocation.latitude}, ${currentLocation.longitude})",
+                "(${currentLocation.latitude}, ${currentLocation.longitude}), " +
+                "speed=${currentLocation.speedKmhOrNull()?.let { "${it.roundToInt()} km/h" } ?: "unavailable"}",
         )
+        val speedKmh = currentLocation.speedKmhOrNull()
+        val moving = speedKmh != null && speedKmh >= 5.0
 
         val now = System.currentTimeMillis()
         var nextCheckDelayMillis = 15 * 60_000L
         for (reminder in etaReminders) {
+            app.reminderRepository.updateTravelSpeed(reminder.id, speedKmh)
+            val travelMode = resolveTravelMode(reminder.travelMode, speedKmh)
             // Recalculate any pending handoff alarm from the latest ETA result.
             AlarmScheduler.cancelAlarm(applicationContext, reminder.id)
             val distanceMeters = FloatArray(1)
@@ -86,39 +89,26 @@ class EtaCheckWorker(
             )
             val distKm = distanceMeters[0] / 1000.0
 
-            // Optimization 1: Even at 90 km/h (1.5 km/min), if straight-line travel time
-            // is more than leadTime + 15 min, skip the TomTom API call!
-            val optimisticMinutes = distKm / 1.5
-            if (optimisticMinutes > reminder.leadTimeMinutes + 15) {
-                Log.i(
-                    TAG,
-                    "Skipping API call for '${reminder.name}': ${"%.1f".format(distKm)} km away " +
-                        "(optimistic ~${optimisticMinutes.roundToInt()} min > ${reminder.leadTimeMinutes + 15} min)",
-                )
-                app.reminderRepository.updateEtaSnapshot(
-                    id = reminder.id,
-                    minutes = (distKm / 0.5).roundToInt().coerceAtLeast(1),
-                    updatedAt = now,
-                    isEstimate = true,
-                )
-                nextCheckDelayMillis = minOf(nextCheckDelayMillis, 15 * 60_000L)
-                continue
-            }
-
-            // Use live traffic-aware TomTom Routing API when key is set; fallback estimate otherwise
+            // TomTom recalculates the fastest route with traffic from this fresh origin.
             val etaMinutes = if (BuildConfig.TOMTOM_API_KEY.isNotBlank()) {
                 TomTomApiClient.fetchTrafficAwareEtaMinutes(
                     originLat = currentLocation.latitude,
                     originLng = currentLocation.longitude,
                     destLat = reminder.lat,
                     destLng = reminder.lng,
+                    travelMode = travelMode,
                 )
             } else {
-                val est = (distKm / 0.5).roundToInt().coerceAtLeast(1) // ~30 km/h city estimate
+                val fallbackSpeedKmh = speedKmh?.takeIf { it >= 3.0 } ?: when (travelMode) {
+                    "pedestrian" -> 4.5
+                    "bicycle" -> 15.0
+                    else -> 30.0
+                }
+                val est = (distKm / fallbackSpeedKmh * 60.0).roundToInt().coerceAtLeast(1)
                 Log.w(
                     TAG,
-                    "No TOMTOM_API_KEY set — using rough fallback ETA for '${reminder.name}': " +
-                        "$est min (${"%.2f".format(distKm)} km @ 30 km/h)",
+                    "No TOMTOM_API_KEY set — using a speed-based estimate for '${reminder.name}': " +
+                        "$est min (${"%.2f".format(distKm)} km @ ${fallbackSpeedKmh.roundToInt()} km/h)",
                 )
                 est
             } ?: continue
@@ -128,6 +118,7 @@ class EtaCheckWorker(
                 minutes = etaMinutes,
                 updatedAt = System.currentTimeMillis(),
                 isEstimate = !BuildConfig.TOMTOM_API_KEY.isNotBlank(),
+                speedKmh = speedKmh,
             )
 
             when {
@@ -180,8 +171,8 @@ class EtaCheckWorker(
                         "'${reminder.name}' ETA is $etaMinutes min (target ${reminder.leadTimeMinutes} min). Will check again later.",
                     )
                     val delay = when {
-                        etaMinutes > 60 -> 15 * 60_000L
-                        etaMinutes >= 20 -> 5 * 60_000L
+                        etaMinutes > 60 -> if (moving) 5 * 60_000L else 10 * 60_000L
+                        etaMinutes >= 20 -> if (moving) 2 * 60_000L else 5 * 60_000L
                         else -> ((etaMinutes - reminder.leadTimeMinutes).coerceAtLeast(1) * 60_000L)
                     }
                     nextCheckDelayMillis = minOf(nextCheckDelayMillis, delay)
@@ -197,22 +188,38 @@ class EtaCheckWorker(
     private suspend fun getBestLocation(context: Context): Location? {
         val client = LocationServices.getFusedLocationProviderClient(context)
 
-        // Try cached lastLocation first (zero GPS battery cost!)
         val cached = suspendCancellableCoroutine<Location?> { cont ->
             client.lastLocation
                 .addOnSuccessListener { cont.resume(it) }
                 .addOnFailureListener { cont.resume(null) }
         }
-        val isFresh = cached != null && (System.currentTimeMillis() - cached.time) < 5 * 60_000L
-        if (isFresh) return cached
-
-        // Otherwise request a single balanced-power current location fix
+        // Prefer a current high-accuracy fix so route origin and GPS speed stay current.
         val tokenSource = CancellationTokenSource()
-        return suspendCancellableCoroutine { cont ->
+        val fresh = suspendCancellableCoroutine<Location?> { cont ->
             cont.invokeOnCancellation { tokenSource.cancel() }
-            client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, tokenSource.token)
-                .addOnSuccessListener { loc -> cont.resume(loc ?: cached) }
-                .addOnFailureListener { cont.resume(cached) }
+            client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, tokenSource.token)
+                .addOnSuccessListener { loc -> cont.resume(loc) }
+                .addOnFailureListener { cont.resume(null) }
+        }
+        val now = System.currentTimeMillis()
+        return fresh?.takeIf { now - it.time in 0..120_000L }
+            ?: cached?.takeIf { now - it.time in 0..120_000L }
+    }
+
+    private fun Location.speedKmhOrNull(): Double? {
+        if (!hasSpeed() || !accuracy.isFinite() || accuracy > 50f) return null
+        val ageMillis = System.currentTimeMillis() - time
+        if (ageMillis !in 0..120_000L) return null
+        return (speed * 3.6).takeIf { it.isFinite() && it >= 0.0 }
+    }
+
+    private fun resolveTravelMode(preference: String, speedKmh: Double?): String = when (preference) {
+        "car", "bicycle", "pedestrian" -> preference
+        else -> when {
+            speedKmh == null -> "car"
+            speedKmh < 7.0 -> "pedestrian"
+            speedKmh < 25.0 -> "bicycle"
+            else -> "car"
         }
     }
 

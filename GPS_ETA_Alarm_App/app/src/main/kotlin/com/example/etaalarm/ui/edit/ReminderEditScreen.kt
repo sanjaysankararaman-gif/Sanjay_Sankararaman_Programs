@@ -177,6 +177,7 @@ fun ReminderEditScreen(
         tomtomApiKey = BuildConfig.TOMTOM_API_KEY,
         onBack = onBack,
         onNameChange = viewModel::onNameChange,
+        onLocationNameChange = viewModel::onLocationNameChange,
         onLocationPicked = viewModel::onLocationPicked,
         onLatTextChange = viewModel::onLatTextChange,
         onLngTextChange = viewModel::onLngTextChange,
@@ -185,6 +186,7 @@ fun ReminderEditScreen(
         onRepeatDayToggle = viewModel::onRepeatDayToggle,
         onRepeatOnceChange = viewModel::onRepeatOnceChange,
         onNoteChange = viewModel::onNoteChange,
+        onTravelModeChange = viewModel::onTravelModeChange,
         onSoundSelected = viewModel::onSoundSelected,
         onOpenSystemRingtonePicker = {
             val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
@@ -213,6 +215,7 @@ internal fun ReminderEditContent(
     tomtomApiKey: String,
     onBack: () -> Unit,
     onNameChange: (String) -> Unit,
+    onLocationNameChange: (String) -> Unit,
     onLocationPicked: (Double, Double) -> Unit,
     onLatTextChange: (String) -> Unit,
     onLngTextChange: (String) -> Unit,
@@ -221,6 +224,7 @@ internal fun ReminderEditContent(
     onRepeatDayToggle: (Int) -> Unit,
     onRepeatOnceChange: (Boolean) -> Unit,
     onNoteChange: (String) -> Unit,
+    onTravelModeChange: (String) -> Unit,
     onSoundSelected: (String, String) -> Unit,
     onOpenSystemRingtonePicker: () -> Unit,
     onSave: () -> Unit,
@@ -240,10 +244,15 @@ internal fun ReminderEditContent(
     var mapHeightDp by remember { mutableStateOf(240f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val destinationLabel by produceState(
-        initialValue = String.format(java.util.Locale.US, "%.5f, %.5f", uiState.parsedLat ?: 12.9716, uiState.parsedLng ?: 77.5946),
+        initialValue = uiState.locationName.ifBlank { String.format(java.util.Locale.US, "%.5f, %.5f", uiState.parsedLat ?: 12.9716, uiState.parsedLng ?: 77.5946) },
+        uiState.locationName,
         uiState.parsedLat,
         uiState.parsedLng,
     ) {
+        if (uiState.locationName.isNotBlank()) {
+            value = uiState.locationName
+            return@produceState
+        }
         val lat = uiState.parsedLat ?: 12.9716
         val lng = uiState.parsedLng ?: 77.5946
         value = withContext(Dispatchers.IO) {
@@ -456,6 +465,7 @@ internal fun ReminderEditContent(
                                                     return@launch
                                                 }
                                                 onLocationPicked(resolved.lat, resolved.lng)
+                                                onLocationNameChange(place.title)
                                                 if (uiState.name.isBlank()) onNameChange(resolved.title)
                                                 searchResults = emptyList()
                                                 selectedPlaceQuery = place.title
@@ -683,6 +693,26 @@ internal fun ReminderEditContent(
                         steps = 10,
                     )
                 }
+                Text("Travel mode", style = MaterialTheme.typography.labelLarge)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    listOf("auto" to "Auto", "car" to "Driving", "bicycle" to "Cycling", "pedestrian" to "Walking")
+                        .forEach { (mode, label) ->
+                            FilterChip(
+                                selected = uiState.travelMode == mode,
+                                onClick = { onTravelModeChange(mode) },
+                                label = { Text(label) },
+                            )
+                        }
+                }
+                Text(
+                    if (uiState.travelMode == "auto") "Auto chooses a route mode from your current GPS speed. In stop-and-go traffic, select Driving to override it."
+                    else "ETA routes use ${when (uiState.travelMode) { "car" -> "driving"; "bicycle" -> "cycling"; else -> "walking" }}. TomTom driving routes include current traffic conditions.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -805,6 +835,7 @@ private fun ReminderEditPreview() {
             tomtomApiKey = "",
             onBack = {},
             onNameChange = {},
+            onLocationNameChange = {},
             onLocationPicked = { _, _ -> },
             onLatTextChange = {},
             onLngTextChange = {},
@@ -813,6 +844,7 @@ private fun ReminderEditPreview() {
             onRepeatDayToggle = {},
             onRepeatOnceChange = {},
             onNoteChange = {},
+            onTravelModeChange = {},
             onSoundSelected = { _, _ -> },
             onOpenSystemRingtonePicker = {},
             onSave = {},

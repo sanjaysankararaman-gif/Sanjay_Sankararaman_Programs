@@ -18,7 +18,7 @@ import com.google.android.gms.location.LocationServices
 object GeofenceHelper {
 
     private const val TAG = "GeofenceHelper"
-    const val DEFAULT_RADIUS_METERS = 150f
+    const val DEFAULT_RADIUS_METERS = 100f
 
     private fun client(context: Context): GeofencingClient =
         LocationServices.getGeofencingClient(context.applicationContext)
@@ -61,6 +61,7 @@ object GeofenceHelper {
             .setCircularRegion(reminder.lat, reminder.lng, DEFAULT_RADIUS_METERS)
             .setExpirationDuration(Geofence.NEVER_EXPIRE)
             .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
+            .setNotificationResponsiveness(10_000)
             .build()
 
         val request = GeofencingRequest.Builder()

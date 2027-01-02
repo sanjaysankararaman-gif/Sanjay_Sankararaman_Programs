@@ -34,8 +34,11 @@ interface ReminderDao {
     @Query("UPDATE reminders SET enabled = :enabled WHERE id = :id")
     suspend fun setEnabled(id: Long, enabled: Boolean)
 
-    @Query("UPDATE reminders SET lastEtaMinutes = :minutes, etaUpdatedAtMillis = :updatedAt, lastEtaIsEstimate = :isEstimate WHERE id = :id")
-    suspend fun updateEtaSnapshot(id: Long, minutes: Int, updatedAt: Long, isEstimate: Boolean)
+    @Query("UPDATE reminders SET lastEtaMinutes = :minutes, etaUpdatedAtMillis = :updatedAt, lastEtaIsEstimate = :isEstimate, lastTravelSpeedKmh = :speedKmh WHERE id = :id")
+    suspend fun updateEtaSnapshot(id: Long, minutes: Int, updatedAt: Long, isEstimate: Boolean, speedKmh: Double?)
+
+    @Query("UPDATE reminders SET lastTravelSpeedKmh = :speedKmh WHERE id = :id")
+    suspend fun updateTravelSpeed(id: Long, speedKmh: Double?)
 
     @Delete
     suspend fun deleteReminder(reminder: ReminderEntity)

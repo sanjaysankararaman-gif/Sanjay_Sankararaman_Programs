@@ -31,7 +31,8 @@ private class FakeReminderDao : ReminderDao {
   override suspend fun getReminderById(id: Long): ReminderEntity? = null
   override suspend fun upsertReminder(reminder: ReminderEntity): Long = reminder.id
   override suspend fun setEnabled(id: Long, enabled: Boolean) = Unit
-  override suspend fun updateEtaSnapshot(id: Long, minutes: Int, updatedAt: Long, isEstimate: Boolean) = Unit
+  override suspend fun updateEtaSnapshot(id: Long, minutes: Int, updatedAt: Long, isEstimate: Boolean, speedKmh: Double?) = Unit
+  override suspend fun updateTravelSpeed(id: Long, speedKmh: Double?) = Unit
   override suspend fun deleteReminder(reminder: ReminderEntity) = Unit
   override suspend fun deleteById(id: Long) = Unit
 }

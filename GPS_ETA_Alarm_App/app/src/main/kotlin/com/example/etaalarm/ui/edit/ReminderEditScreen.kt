@@ -8,6 +8,9 @@ import android.os.Build
 import android.Manifest
 import android.content.pm.PackageManager
 import android.location.Geocoder
+import android.location.Location
+import android.widget.Toast
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -60,7 +63,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,10 +84,12 @@ import com.example.etaalarm.alarm.AlarmScheduler
 import com.example.etaalarm.eta.EtaWorkScheduler
 import com.example.etaalarm.eta.TomTomApiClient
 import com.example.etaalarm.eta.TomTomPlaceSuggestion
+import com.example.etaalarm.data.local.ReminderEntity
 import com.example.etaalarm.geofence.GeofenceHelper
 import com.example.etaalarm.ui.theme.ETAAlarmTheme
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -102,6 +106,7 @@ fun ReminderEditScreen(
         factory = ReminderEditViewModel.factory(app.reminderRepository, reminderId),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val savedReminders by app.reminderRepository.observeAllReminders().collectAsStateWithLifecycle(initialValue = emptyList())
 
     // For a new reminder, center the starting destination near the user's last location.
     // Existing reminders retain their saved coordinates; denied permission keeps Bengaluru as fallback.
@@ -164,6 +169,7 @@ fun ReminderEditScreen(
     ReminderEditContent(
         isEditing = reminderId != null,
         uiState = uiState,
+        savedReminders = savedReminders,
         tomTomApiKey = BuildConfig.TOMTOM_API_KEY,
         onBack = onBack,
         onNameChange = viewModel::onNameChange,
@@ -198,6 +204,7 @@ fun ReminderEditScreen(
 internal fun ReminderEditContent(
     isEditing: Boolean,
     uiState: ReminderEditUiState,
+    savedReminders: List<ReminderEntity> = emptyList(),
     tomTomApiKey: String,
     onBack: () -> Unit,
     onNameChange: (String) -> Unit,
@@ -216,9 +223,10 @@ internal fun ReminderEditContent(
 ) {
     val hasApiKey = tomTomApiKey.isNotBlank()
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var searchQuery by remember { mutableStateOf("") }
     var selectedPlaceQuery by remember { mutableStateOf("") }
+    var searchCompletedQuery by remember { mutableStateOf("") }
+    var searchRetry by remember { mutableStateOf(0) }
     var searchResults by remember { mutableStateOf<List<TomTomPlaceSuggestion>>(emptyList()) }
     var isSearching by remember { mutableStateOf(false) }
     var mapHeightDp by remember { mutableStateOf(240f) }
@@ -245,21 +253,73 @@ internal fun ReminderEditContent(
         }
     }
 
-    LaunchedEffect(searchQuery, selectedPlaceQuery, uiState.parsedLat, uiState.parsedLng) {
+    LaunchedEffect(searchQuery, selectedPlaceQuery, searchRetry, uiState.parsedLat, uiState.parsedLng, savedReminders) {
         val query = searchQuery.trim()
         if (query.length < 2 || query == selectedPlaceQuery) {
             searchResults = emptyList()
             isSearching = false
+            searchCompletedQuery = ""
         } else {
             kotlinx.coroutines.delay(350)
             isSearching = true
             try {
-                val results = TomTomApiClient.searchPlaces(
+                val localResults = savedReminders
+                    .asSequence()
+                    .filter { it.name.contains(query, ignoreCase = true) }
+                    .take(4)
+                    .map { reminder ->
+                        val savedDistance = if (uiState.parsedLat != null && uiState.parsedLng != null) {
+                            val result = FloatArray(1)
+                            Location.distanceBetween(uiState.parsedLat!!, uiState.parsedLng!!, reminder.lat, reminder.lng, result)
+                            result[0].toDouble()
+                        } else null
+                        TomTomPlaceSuggestion(
+                            title = reminder.name,
+                            subtitle = "Saved destination",
+                            lat = reminder.lat,
+                            lng = reminder.lng,
+                            distanceMeters = savedDistance,
+                            isSaved = true,
+                        )
+                    }
+                    .toList()
+                val plusCodeResult = TomTomApiClient.plusCodeSuggestion(
                     query = query,
                     nearLat = uiState.parsedLat,
                     nearLng = uiState.parsedLng,
                 )
-                if (searchQuery.trim() == query) searchResults = results
+                val remoteResults = coroutineScope {
+                    val predictive = async {
+                        TomTomApiClient.searchPlaces(
+                            query = query,
+                            nearLat = uiState.parsedLat,
+                            nearLng = uiState.parsedLng,
+                            typeahead = true,
+                            limit = 10,
+                        )
+                    }
+                    val complete = async {
+                        TomTomApiClient.searchPlaces(
+                            query = query,
+                            nearLat = uiState.parsedLat,
+                            nearLng = uiState.parsedLng,
+                            typeahead = false,
+                            idxSet = "POI,Geo,Addr",
+                            limit = 10,
+                        )
+                    }
+                    (complete.await() + predictive.await())
+                        .sortedByDescending(TomTomPlaceSuggestion::score)
+                        .distinctBy { "${it.title.lowercase()}|${it.subtitle.lowercase()}" }
+                        .take(8)
+                }
+                val combined = (localResults + listOfNotNull(plusCodeResult) + remoteResults)
+                    .distinctBy { "${it.title.lowercase()}|${"%.4f".format(java.util.Locale.US, it.lat)}|${"%.4f".format(java.util.Locale.US, it.lng)}" }
+                    .take(8)
+                if (searchQuery.trim() == query) {
+                    searchResults = combined
+                    searchCompletedQuery = query
+                }
             } finally {
                 if (searchQuery.trim() == query) isSearching = false
             }
@@ -342,6 +402,7 @@ internal fun ReminderEditContent(
                         value = searchQuery,
                         onValueChange = {
                             selectedPlaceQuery = ""
+                            searchCompletedQuery = ""
                             searchQuery = it
                         },
                         label = { Text("Search places nearby") },
@@ -350,15 +411,7 @@ internal fun ReminderEditContent(
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(
-                        onClick = { if (searchQuery.trim().length >= 2) scope.launch {
-                            isSearching = true
-                            searchResults = TomTomApiClient.searchPlaces(
-                                query = searchQuery,
-                                nearLat = uiState.parsedLat,
-                                nearLng = uiState.parsedLng,
-                            )
-                            isSearching = false
-                        } },
+                        onClick = { if (searchQuery.trim().length >= 2) searchRetry++ },
                     ) {
                         if (isSearching) {
                             CircularProgressIndicator(modifier = Modifier.padding(4.dp), strokeWidth = 2.dp)
@@ -372,7 +425,7 @@ internal fun ReminderEditContent(
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column {
                             searchResults.forEachIndexed { index, place ->
-                                Column(
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
@@ -385,20 +438,65 @@ internal fun ReminderEditContent(
                                             searchQuery = place.title
                                         }
                                         .padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(place.title, style = MaterialTheme.typography.titleSmall)
-                                    if (place.subtitle.isNotBlank()) {
-                                        Text(
-                                            place.subtitle,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(place.title, style = MaterialTheme.typography.titleSmall)
+                                        if (place.subtitle.isNotBlank()) {
+                                            Text(
+                                                place.subtitle,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        if (place.isSaved) {
+                                            Text("SAVED", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                        }
+                                        if (place.isPlusCode) {
+                                            Text("PLUS CODE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                        }
+                                        place.distanceMeters?.let { meters ->
+                                            val label = if (meters < 1000) "${meters.toInt()} m" else String.format(java.util.Locale.getDefault(), "%.1f km", meters / 1000)
+                                            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
                                     }
                                 }
                                 if (index < searchResults.lastIndex) {
                                     HorizontalDivider()
                                 }
                             }
+                        }
+                    }
+                }
+                if (searchQuery.trim().length >= 2 && !isSearching && searchCompletedQuery == searchQuery.trim() && searchResults.isEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "No suggestions found. Check your connection and TomTom Search API access, or try a fuller place name.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                val encodedQuery = Uri.encode(searchQuery.trim())
+                                val googleMapsIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$encodedQuery"))
+                                    .setPackage("com.google.android.apps.maps")
+                                try {
+                                    context.startActivity(googleMapsIntent)
+                                } catch (_: ActivityNotFoundException) {
+                                    try {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$encodedQuery")))
+                                    } catch (_: ActivityNotFoundException) {
+                                        Toast.makeText(context, "No maps app is available on this device.", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = null)
+                            Spacer(Modifier.padding(horizontal = 4.dp))
+                            Text("Search in Google Maps")
                         }
                     }
                 }

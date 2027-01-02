@@ -123,4 +123,5 @@ dependencies {
 
   // WorkManager (for battery-friendly periodic ETA checks)
   implementation(libs.androidx.work.runtime.ktx)
+  implementation(libs.open.location.code)
 }

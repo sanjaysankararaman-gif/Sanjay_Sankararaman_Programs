@@ -1,6 +1,7 @@
 package com.example.etaalarm.eta
 
 import android.util.Log
+import com.google.openlocationcode.OpenLocationCode
 import com.example.etaalarm.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -16,6 +17,11 @@ data class TomTomPlaceSuggestion(
     val subtitle: String,
     val lat: Double,
     val lng: Double,
+    val distanceMeters: Double? = null,
+    val isSaved: Boolean = false,
+    val isPlusCode: Boolean = false,
+    val score: Double = 0.0,
+    val resultType: String = "",
 )
 
 /**
@@ -28,6 +34,30 @@ data class TomTomPlaceSuggestion(
 object TomTomApiClient {
 
     private const val TAG = "TomTomApiClient"
+
+    /** Resolves full Plus Codes offline and short codes relative to the chosen map location. */
+    fun plusCodeSuggestion(query: String, nearLat: Double?, nearLng: Double?): TomTomPlaceSuggestion? {
+        val codeText = query.trim().uppercase(java.util.Locale.ROOT)
+        if (!codeText.contains('+') || !OpenLocationCode.isValidCode(codeText)) return null
+        return try {
+            val inputCode = OpenLocationCode(codeText)
+            val fullCode = when {
+                inputCode.isFull -> inputCode
+                nearLat != null && nearLng != null && nearLat.isFinite() && nearLng.isFinite() -> inputCode.recover(nearLat, nearLng)
+                else -> return null
+            }
+            val center = fullCode.decode()
+            TomTomPlaceSuggestion(
+                title = codeText,
+                subtitle = "Plus Code location",
+                lat = center.centerLatitude,
+                lng = center.centerLongitude,
+                isPlusCode = true,
+            )
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
 
     /**
      * Fetches the live, traffic-aware driving ETA in minutes using TomTom Calculate Route API.
@@ -82,6 +112,8 @@ object TomTomApiClient {
         limit: Int = 8,
         nearLat: Double? = null,
         nearLng: Double? = null,
+        typeahead: Boolean = true,
+        idxSet: String? = null,
     ): List<TomTomPlaceSuggestion> =
         withContext(Dispatchers.IO) {
             val apiKey = BuildConfig.TOMTOM_API_KEY
@@ -90,12 +122,15 @@ object TomTomApiClient {
 
             val encodedQuery = URLEncoder.encode(trimmed, "UTF-8")
             val nearbyBias = if (nearLat != null && nearLng != null && nearLat.isFinite() && nearLng.isFinite()) {
-                "&lat=$nearLat&lon=$nearLng"
+                "&geobias=point:$nearLat,$nearLng"
             } else ""
+            val indexFilter = idxSet?.takeIf(String::isNotBlank)?.let {
+                "&idxSet=${URLEncoder.encode(it, "UTF-8")}"
+            }.orEmpty()
             val urlString =
                 "https://api.tomtom.com/search/2/search/$encodedQuery.json" +
                     "?key=${URLEncoder.encode(apiKey, "UTF-8")}" +
-                    "&limit=$limit&typeahead=true&language=en-IN$nearbyBias"
+                    "&limit=$limit&typeahead=$typeahead&countrySet=IN&language=en-GB$nearbyBias$indexFilter"
 
             val body = httpGet(urlString) ?: return@withContext emptyList()
             try {
@@ -112,7 +147,11 @@ object TomTomApiClient {
                         val freeform = item.optJSONObject("address")?.optString("freeformAddress").orEmpty()
                         val title = poiName.ifBlank { freeform.ifBlank { "Selected Place" } }
                         val subtitle = if (poiName.isNotBlank()) freeform else ""
-                        add(TomTomPlaceSuggestion(title, subtitle, lat, lng))
+                        val distance = item.optDouble("dist", Double.NaN).takeIf { it.isFinite() }
+                        val score = item.optDouble("score", 0.0)
+                        val resultType = item.optString("type")
+                        if (BuildConfig.DEBUG) Log.d(TAG, "Search result: $resultType | $title | score $score")
+                        add(TomTomPlaceSuggestion(title, subtitle, lat, lng, distanceMeters = distance, score = score, resultType = resultType))
                     }
                 }
             } catch (e: Exception) {
